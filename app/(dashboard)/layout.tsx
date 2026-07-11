@@ -192,7 +192,7 @@ export default function DashboardLayout({
           <div className="flex items-center gap-3">
             {/* Desktop Shortcut Button */}
             <button
-              onClick={() => downloadDesktopShortcut("http://localhost:3000")}
+              onClick={() => downloadDesktopShortcut(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000")}
               title="Get Desktop Shortcut (Direct Open)"
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors shadow-sm"
               id="desktop-shortcut-topbar-btn"
@@ -241,7 +241,7 @@ export default function DashboardLayout({
                   <button
                     onClick={() => {
                       setUserMenuOpen(false);
-                      downloadDesktopShortcut("http://localhost:3000");
+                      downloadDesktopShortcut(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
                     }}
                     className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-accent transition-colors text-left"
                   >

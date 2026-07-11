@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,8 @@ function GoogleIcon() {
   );
 }
 
-export default function LoginPage() {
+// Inner component — uses useSearchParams, must be inside Suspense
+function LoginContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
@@ -57,14 +58,12 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // 1. General email format check via regular expression
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     if (!emailRegex.test(email)) {
       setEmailError("Please enter a valid email address (e.g. name@example.com).");
       return;
     }
 
-    // 2. Specific Gmail domain validation
     const valRes = validateGmail(email);
     if (!valRes.isValid) {
       setEmailError(valRes.error);
@@ -72,18 +71,15 @@ export default function LoginPage() {
       return;
     }
 
-    // 3. Password requirements check via regular expression (min 8 chars, 1 uppercase letter, 1 number)
     const passwordRegex = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
     if (!passwordRegex.test(password)) {
-      setPasswordError(
-        "Password must be at least 8 characters, containing at least one uppercase letter and one number."
-      );
+      setPasswordError("Password must be at least 8 characters, containing at least one uppercase letter and one number.");
       return;
     }
 
     setLoading(true);
     setPasswordError(null);
-    
+
     const result = await signIn("credentials", {
       redirect: false,
       email,
@@ -91,7 +87,6 @@ export default function LoginPage() {
     });
 
     if (result?.error) {
-      // Map NextAuth error messages to user-friendly ones
       const errorMsg =
         result.error === "No user found with this email"
           ? "No account found with this email. Please sign up first."
@@ -103,7 +98,6 @@ export default function LoginPage() {
       return;
     }
 
-    // Fetch the session to get the real user name/role from the database
     const session = await getSession();
     if (session?.user) {
       setSessionUser(
@@ -112,27 +106,22 @@ export default function LoginPage() {
         (session.user as any).role ?? "STUDENT"
       );
     }
-    
+
     setLoading(false);
     window.location.href = "/dashboard";
   };
 
-  const handleGoogleSuccess = (gmail: string, name: string) => {
-    // In a real app, this would use NextAuth Google provider
+  const handleGoogleSuccess = (_gmail: string, _name: string) => {
     window.location.href = "/dashboard";
   };
 
   return (
     <div className="animate-scale-in">
-      {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold font-heading mb-2">Welcome back</h1>
-        <p className="text-muted-foreground">
-          Sign in to continue your evaluation journey
-        </p>
+        <p className="text-muted-foreground">Sign in to continue your evaluation journey</p>
       </div>
 
-      {/* Registration success banner */}
       {justRegistered && (
         <div className="flex items-center gap-2 p-3 mb-4 rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 text-sm text-green-700 dark:text-green-400">
           <CheckCircle className="h-4 w-4 flex-shrink-0" />
@@ -140,7 +129,6 @@ export default function LoginPage() {
         </div>
       )}
 
-      {/* Google OAuth Button */}
       <Button
         variant="outline"
         className="w-full gap-3 h-12 mb-6 hover:bg-slate-50 dark:hover:bg-slate-900 transition-all border-border"
@@ -152,14 +140,12 @@ export default function LoginPage() {
         Continue with Google
       </Button>
 
-      {/* Google Auth Modal */}
       <GoogleAuthModal
         isOpen={googleModalOpen}
         onClose={() => setGoogleModalOpen(false)}
         onSuccess={handleGoogleSuccess}
       />
 
-      {/* Divider */}
       <div className="relative mb-6">
         <div className="absolute inset-0 flex items-center">
           <div className="w-full border-t border-border" />
@@ -169,7 +155,6 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="login-email">Email address</Label>
@@ -179,13 +164,7 @@ export default function LoginPage() {
               id="login-email"
               type="email"
               placeholder="you@gmail.com"
-              className={`pl-10 ${
-                emailError
-                  ? "border-red-500 focus-visible:ring-red-500"
-                  : email && !emailError
-                  ? "border-green-500 focus-visible:ring-green-500"
-                  : ""
-              }`}
+              className={`pl-10 ${emailError ? "border-red-500 focus-visible:ring-red-500" : email && !emailError ? "border-green-500 focus-visible:ring-green-500" : ""}`}
               value={email}
               onChange={(e) => handleEmailChange(e.target.value)}
               required
@@ -216,10 +195,7 @@ export default function LoginPage() {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <Label htmlFor="login-password">Password</Label>
-            <Link
-              href="/forgot-password"
-              className="text-xs text-primary hover:underline"
-            >
+            <Link href="/forgot-password" className="text-xs text-primary hover:underline">
               Forgot password?
             </Link>
           </div>
@@ -231,10 +207,7 @@ export default function LoginPage() {
               placeholder="••••••••"
               className={`pl-10 pr-10 ${passwordError ? "border-red-500 focus-visible:ring-red-500" : ""}`}
               value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (passwordError) setPasswordError(null);
-              }}
+              onChange={(e) => { setPassword(e.target.value); if (passwordError) setPasswordError(null); }}
               required
             />
             <button
@@ -242,11 +215,7 @@ export default function LoginPage() {
               onClick={() => setShowPassword(!showPassword)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
           {passwordError && (
@@ -264,20 +233,13 @@ export default function LoginPage() {
           disabled={loading || !!emailError}
         >
           {loading ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Signing in...
-            </>
+            <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Signing in...</>
           ) : (
-            <>
-              Sign In
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </>
+            <>Sign In<ArrowRight className="ml-2 h-4 w-4" /></>
           )}
         </Button>
       </form>
 
-      {/* Sign up link */}
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}
         <Link href="/signup" className="text-primary font-medium hover:underline">
@@ -288,3 +250,11 @@ export default function LoginPage() {
   );
 }
 
+// Page export wraps content in Suspense — required for useSearchParams() in Next.js 14
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="animate-pulse h-96 bg-muted rounded-xl" />}>
+      <LoginContent />
+    </Suspense>
+  );
+}
