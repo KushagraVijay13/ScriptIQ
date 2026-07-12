@@ -3,6 +3,8 @@ import { query } from "@/lib/db";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import os from "os";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   try {
     // 1. User & Signup Metrics
