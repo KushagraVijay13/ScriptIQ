@@ -1,21 +1,33 @@
 import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from "@google/generative-ai";
 
-const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY!;
-const genAI = new GoogleGenerativeAI(apiKey);
+import { query } from "./db";
 
-const model = genAI.getGenerativeModel({
-  model: "gemini-2.5-flash",
-  safetySettings: [
-    {
-      category: HarmCategory.HARM_CATEGORY_HARASSMENT,
-      threshold: HarmBlockThreshold.BLOCK_NONE,
-    },
-    {
-      category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-      threshold: HarmBlockThreshold.BLOCK_NONE,
-    },
-  ],
-});
+async function getGeminiModel() {
+  let key = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  try {
+    const settings = await query<any[]>("SELECT value FROM SystemSetting WHERE `key` = 'gemini_api_key'");
+    if (settings && settings.length > 0 && settings[0].value) {
+      key = settings[0].value;
+    }
+  } catch (e) {
+    // Fallback if settings table is not yet initialized or fails
+  }
+
+  const genAI = new GoogleGenerativeAI(key || "");
+  return genAI.getGenerativeModel({
+    model: "gemini-2.5-flash",
+    safetySettings: [
+      {
+        category: HarmCategory.HARM_CATEGORY_HARASSMENT,
+        threshold: HarmBlockThreshold.BLOCK_NONE,
+      },
+      {
+        category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+        threshold: HarmBlockThreshold.BLOCK_NONE,
+      },
+    ],
+  });
+}
 
 export interface EvaluationResult {
   totalMarks: number;
@@ -112,6 +124,7 @@ Provide your evaluation in the following JSON format ONLY (no markdown, no expla
 Be accurate, fair, and educationally constructive in your evaluation.
 `;
 
+  const model = await getGeminiModel();
   const result = await model.generateContent(prompt);
   const response = await result.response;
   const text = response.text();
@@ -177,6 +190,7 @@ First read all the answers from the image, then evaluate them and provide result
 }
 `;
 
+  const model = await getGeminiModel();
   const result = await model.generateContent([
     {
       inlineData: {

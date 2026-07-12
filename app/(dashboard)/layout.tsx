@@ -63,6 +63,27 @@ export default function DashboardLayout({
     }
   }, [session, user.name, user.email]);
 
+  // Maintenance Mode Check
+  useEffect(() => {
+    async function checkMaintenance() {
+      try {
+        const res = await fetch("/api/settings");
+        if (res.ok) {
+          const data = await res.json();
+          if (data.maintenance_mode === "true") {
+            const role = (session?.user as any)?.role || user.role;
+            if (role !== "ADMIN") {
+              window.location.href = "/maintenance";
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Maintenance check error:", err);
+      }
+    }
+    checkMaintenance();
+  }, [session, user.role]);
+
   const handleLogout = () => {
     setUserMenuOpen(false);
     logout();

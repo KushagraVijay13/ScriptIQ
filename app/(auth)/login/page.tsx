@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff, Mail, Lock, ArrowRight, Loader2, AlertCircle, CheckCircle2, CheckCircle } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, ArrowRight, Loader2, AlertCircle, CheckCircle2, CheckCircle, Shield } from "lucide-react";
 import { useUserStore } from "@/lib/user-store";
 import { validateGmail } from "@/lib/email-validator";
 import { GoogleAuthModal } from "@/components/auth/GoogleAuthModal";
@@ -117,9 +117,18 @@ function LoginContent() {
 
   return (
     <div className="animate-scale-in">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold font-heading mb-2">Welcome back</h1>
-        <p className="text-muted-foreground">Sign in to continue your evaluation journey</p>
+      <div className="mb-8 flex justify-between items-start">
+        <div>
+          <h1 className="text-3xl font-bold font-heading mb-2">Welcome back</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm">Sign in to continue your evaluation journey</p>
+        </div>
+        <Link 
+          href="/admin" 
+          title="Admin Control Center"
+          className="p-2 rounded-xl border border-border bg-slate-50 hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-850 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-all shrink-0 mt-1 shadow-sm"
+        >
+          <Shield className="h-4 w-4 text-blue-500 animate-pulse" />
+        </Link>
       </div>
 
       {justRegistered && (
