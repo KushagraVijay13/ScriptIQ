@@ -1,4 +1,4 @@
-# ?? ScriptIQ — AI-Powered Exam Evaluation Platform
+#  ScriptIQ â€” AI-Powered Exam Evaluation Platform
 
 <p align="center">
   <img src="https://img.shields.io/badge/Next.js-14-black?style=for-the-badge&logo=next.js" />
@@ -8,13 +8,13 @@
   <img src="https://img.shields.io/badge/TailwindCSS-3.x-06B6D4?style=for-the-badge&logo=tailwindcss" />
 </p>
 
-> **ScriptIQ** is a full-stack, AI-powered exam answer evaluation platform that automatically grades student answer sheets, generates structured question papers, and delivers rich performance analytics — all powered by **Google Gemini 2.5 Flash**.
+> **ScriptIQ** is a full-stack, AI-powered exam answer evaluation platform that automatically grades student answer sheets, generates structured question papers, and delivers rich performance analytics â€” all powered by **Google Gemini 2.5 Flash**.
 
 ---
 
-## ? Features
+## Features
 
-### ?? AI Evaluation Engine
+###  AI Evaluation Engine
 - Upload answer sheets as **images** (JPG, PNG, WebP) or **text files**
 - Gemini Vision directly reads handwritten/typed answer sheets
 - Per-question scoring with **correct / partial / incorrect** status
@@ -22,7 +22,7 @@
 - Strengths, weaknesses, and personalised **recommendations**
 - Overall grade (A+ ? F) and percentage calculation
 
-### ?? AI Question Paper Generator
+###  AI Question Paper Generator
 - Generate board-standard exam papers in seconds
 - Supports **Objective** (MCQ), **Subjective**, and **Mixed** formats
 - Custom question breakdown by mark tier (1M / 2M / 3M / 5M)
@@ -30,12 +30,12 @@
 - Print-ready PDF export with official header/footer
 - Toggle **Answer Key** overlay and download answer key separately
 
-### ?? Analytics Dashboard
+###  Analytics Dashboard
 - Historical performance charts powered by **Recharts**
 - Track score trends, subject-wise accuracy, and grade distributions
 - Saved reports for future reference
 
-### ?? Authentication & Access Control
+###  Authentication & Access Control
 - Email/password authentication with **bcrypt** hashing
 - **Google OAuth** social login via NextAuth.js
 - Role-based access: `STUDENT`, `TEACHER`, `ADMIN`, `INSTITUTION`
@@ -44,7 +44,7 @@
 
 ---
 
-## ??? Tech Stack
+##  Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
@@ -63,13 +63,13 @@
 
 ---
 
-## ?? Getting Started
+##  Getting Started
 
 ### Prerequisites
 
 - **Node.js** v18+
-- **MySQL** 8.x instance (local or hosted — [PlanetScale](https://planetscale.com), [Railway](https://railway.app))
-- **Google Gemini API Key** — [Get one free at Google AI Studio](https://aistudio.google.com)
+- **MySQL** 8.x instance (local or hosted â€” [PlanetScale](https://planetscale.com), [Railway](https://railway.app))
+- **Google Gemini API Key** â€” [Get one free at Google AI Studio](https://aistudio.google.com)
 - *(Optional)* **Google OAuth** credentials from [Google Cloud Console](https://console.cloud.google.com)
 
 ### 1. Clone the Repository
@@ -134,45 +134,45 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. ??
 
 ---
 
-## ??? Project Structure
+##  Project Structure
 
 ```
 scriptiq/
 +-- app/
-¦   +-- (auth)/              # Sign-in / Sign-up pages
-¦   +-- (dashboard)/         # Protected app pages
-¦   ¦   +-- dashboard/       # Main dashboard
-¦   ¦   +-- upload/          # Answer sheet upload & evaluation
-¦   ¦   +-- evaluation/      # Evaluation results view
-¦   ¦   +-- generate-paper/  # AI question paper generator
-¦   ¦   +-- analytics/       # Performance analytics
-¦   ¦   +-- saved-reports/   # Saved evaluation reports
-¦   ¦   +-- settings/        # User settings
-¦   +-- (marketing)/         # Public landing & info pages
-¦   +-- api/                 # Next.js API routes
-¦       +-- auth/            # NextAuth endpoints
-¦       +-- evaluate/        # AI evaluation endpoint
-¦       +-- generate-paper/  # AI paper generation endpoint
-¦       +-- analytics/       # Analytics data endpoint
+Â¦   +-- (auth)/              # Sign-in / Sign-up pages
+Â¦   +-- (dashboard)/         # Protected app pages
+Â¦   Â¦   +-- dashboard/       # Main dashboard
+Â¦   Â¦   +-- upload/          # Answer sheet upload & evaluation
+Â¦   Â¦   +-- evaluation/      # Evaluation results view
+Â¦   Â¦   +-- generate-paper/  # AI question paper generator
+Â¦   Â¦   +-- analytics/       # Performance analytics
+Â¦   Â¦   +-- saved-reports/   # Saved evaluation reports
+Â¦   Â¦   +-- settings/        # User settings
+Â¦   +-- (marketing)/         # Public landing & info pages
+Â¦   +-- api/                 # Next.js API routes
+Â¦       +-- auth/            # NextAuth endpoints
+Â¦       +-- evaluate/        # AI evaluation endpoint
+Â¦       +-- generate-paper/  # AI paper generation endpoint
+Â¦       +-- analytics/       # Analytics data endpoint
 +-- components/
-¦   +-- ui/                  # shadcn/ui component library
-¦   +-- auth/                # Auth-specific components
-¦   +-- layout/              # Sidebar, navbar, shell
-¦   +-- marketing/           # Landing page components
+Â¦   +-- ui/                  # shadcn/ui component library
+Â¦   +-- auth/                # Auth-specific components
+Â¦   +-- layout/              # Sidebar, navbar, shell
+Â¦   +-- marketing/           # Landing page components
 +-- lib/
-¦   +-- gemini.ts            # Google Gemini AI integration
-¦   +-- db.ts                # MySQL database client
-¦   +-- user-store.ts        # User Zustand store
-¦   +-- evaluation-store.ts  # Evaluation Zustand store
-¦   +-- answer-key-exporter.ts  # Answer key download utility
-¦   +-- email-validator.ts   # Email validation helpers
+Â¦   +-- gemini.ts            # Google Gemini AI integration
+Â¦   +-- db.ts                # MySQL database client
+Â¦   +-- user-store.ts        # User Zustand store
+Â¦   +-- evaluation-store.ts  # Evaluation Zustand store
+Â¦   +-- answer-key-exporter.ts  # Answer key download utility
+Â¦   +-- email-validator.ts   # Email validation helpers
 +-- schema.sql               # MySQL DDL schema
 +-- .env.example             # Environment variable template
 ```
 
 ---
 
-## ??? Database Schema
+##  Database Schema
 
 | Table | Description |
 |-------|-------------|
@@ -185,7 +185,7 @@ scriptiq/
 
 ---
 
-## ?? API Routes
+##  API Routes
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -196,7 +196,7 @@ scriptiq/
 
 ---
 
-## ?? Available Scripts
+##  Available Scripts
 
 ```bash
 npm run dev      # Start development server (http://localhost:3000)
@@ -207,7 +207,7 @@ npm run lint     # Run ESLint
 
 ---
 
-## ?? Environment Variables Reference
+##  Environment Variables Reference
 
 | Variable | Required | Description |
 |----------|----------|-------------|
@@ -221,19 +221,19 @@ npm run lint     # Run ESLint
 
 ---
 
-## ?? How AI Evaluation Works
+##  How AI Evaluation Works
 
-1. **Upload** — User uploads an answer sheet (image or text) and specifies subject, grade, exam type, and total marks.
-2. **Processing** — The file is sent to the `/api/evaluate` endpoint.
+1. **Upload** â€” User uploads an answer sheet (image or text) and specifies subject, grade, exam type, and total marks.
+2. **Processing** â€” The file is sent to the `/api/evaluate` endpoint.
    - **Image input**: Passed directly to Gemini Vision (`evaluateFromImage`) for multimodal understanding of handwriting.
    - **Text input**: OCR-extracted text is passed to `evaluateAnswerSheet`.
-3. **Evaluation** — Gemini 2.5 Flash analyzes the content with a structured prompt and returns a detailed JSON result with per-question scores, topic marks, strengths, weaknesses, and recommendations.
-4. **Storage** — Results are persisted to the `Evaluation` and `SubjectMarks` tables in MySQL.
-5. **Display** — The dashboard renders interactive charts, feedback cards, and a downloadable report.
+3. **Evaluation** â€” Gemini 2.5 Flash analyzes the content with a structured prompt and returns a detailed JSON result with per-question scores, topic marks, strengths, weaknesses, and recommendations.
+4. **Storage** â€” Results are persisted to the `Evaluation` and `SubjectMarks` tables in MySQL.
+5. **Display** â€” The dashboard renders interactive charts, feedback cards, and a downloadable report.
 
 ---
 
-## ?? Deployment
+##  Deployment
 
 ### Vercel (Recommended)
 
@@ -255,7 +255,7 @@ npm run start
 
 ---
 
-## ?? Contributing
+##  Contributing
 
 1. Fork the repository
 2. Create your feature branch: `git checkout -b feature/your-feature`
@@ -265,18 +265,18 @@ npm run start
 
 ---
 
-## ?? License
+##  License
 
 This project is licensed under the **ISC License**.
 
 ---
 
-## ?? Author
+##  Author
 
-Built with ?? by the **ScriptIQ** team.
+Built by AMAN SHARMA.
 
 ---
 
 <p align="center">
-  <i>ScriptIQ — Smarter Grading. Better Learning.</i>
+  <i>ScriptIQ â€” Smarter Grading. Better Learning.</i>
 </p>
