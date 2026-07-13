@@ -17,10 +17,10 @@ export async function POST(request: Request) {
     }
 
     // Validate file type
-    const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+    const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"];
     if (!allowedTypes.includes(file.type)) {
       return NextResponse.json(
-        { error: "Invalid file type. Only PDF, JPEG, PNG, and WebP are supported." },
+        { error: "Invalid file type. Only PDF, JPEG, PNG, WebP, and TXT are supported." },
         { status: 400 }
       );
     }
