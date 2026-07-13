@@ -493,18 +493,20 @@ function getDemoQuestionPaper(
     }
   } else if (paperType === "objective") {
     const qList: Question[] = [];
-    for (let i = 0; i < totalMarks; i++) {
+    const markPerQ = totalMarks >= 100 ? 4 : 1;
+    const qCount = Math.ceil(totalMarks / markPerQ);
+    for (let i = 0; i < qCount; i++) {
       const src = mcqs[i % mcqs.length];
       qList.push({
         ...src,
         id: `q_obj_${i + 1}`,
         number: String(qGlobalIdx++),
-        marks: 1,
+        marks: markPerQ,
       });
     }
-    calcTotal = totalMarks;
+    calcTotal = qCount * markPerQ;
     sections.push({
-      title: `SECTION A — Multiple Choice Questions (${totalMarks} Marks)`,
+      title: `SECTION A — Multiple Choice Questions (${calcTotal} Marks)`,
       instructions: "Select the correct option A, B, C, or D.",
       questions: qList,
     });
