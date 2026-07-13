@@ -62,7 +62,13 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     // 6. Generate Login History list
     // Since we only have 'lastLogin', we return a list containing the actual lastLogin 
     // and mock a few previous logins (e.g. based on evaluation timestamps or offsets) to populate the UI realistically.
-    const loginHistory = [];
+    interface LoginHistoryItem {
+      ipAddress: string;
+      device: string;
+      timestamp: Date;
+      status: string;
+    }
+    const loginHistory: LoginHistoryItem[] = [];
     if (user.lastLogin) {
       loginHistory.push({
         ipAddress: "152.58.12.87",

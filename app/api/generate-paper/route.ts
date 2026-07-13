@@ -416,7 +416,7 @@ function getDemoQuestionPaper(
     const { count1m = 0, count2m = 0, count3m = 0, count5m = 0 } = questionBreakdown;
 
     if (count1m > 0) {
-      const qList = [];
+      const qList: Question[] = [];
       for (let i = 0; i < count1m; i++) {
         const src = mcqs[i % mcqs.length];
         qList.push({
@@ -435,7 +435,7 @@ function getDemoQuestionPaper(
     }
 
     if (count2m > 0) {
-      const qList = [];
+      const qList: Question[] = [];
       for (let i = 0; i < count2m; i++) {
         const src = shortQuestions[i % shortQuestions.length];
         qList.push({
@@ -455,7 +455,7 @@ function getDemoQuestionPaper(
     }
 
     if (count3m > 0) {
-      const qList = [];
+      const qList: Question[] = [];
       for (let i = 0; i < count3m; i++) {
         const src = shortQuestions[i % shortQuestions.length];
         qList.push({
@@ -474,7 +474,7 @@ function getDemoQuestionPaper(
     }
 
     if (count5m > 0) {
-      const qList = [];
+      const qList: Question[] = [];
       for (let i = 0; i < count5m; i++) {
         const src = longQuestions[i % longQuestions.length];
         qList.push({
@@ -492,7 +492,7 @@ function getDemoQuestionPaper(
       });
     }
   } else if (paperType === "objective") {
-    const qList = [];
+    const qList: Question[] = [];
     for (let i = 0; i < totalMarks; i++) {
       const src = mcqs[i % mcqs.length];
       qList.push({
@@ -509,7 +509,7 @@ function getDemoQuestionPaper(
       questions: qList,
     });
   } else if (paperType === "subjective") {
-    const qList = [];
+    const qList: Question[] = [];
     let currentMarks = 0;
     shortQuestions.forEach((sq) => {
       if (currentMarks + 3 <= totalMarks) {
@@ -547,7 +547,7 @@ function getDemoQuestionPaper(
     const shortTotal = Math.floor(totalMarks * 0.4);
     const longTotal = totalMarks - mcqTotal - shortTotal;
 
-    const qListA = [];
+    const qListA: Question[] = [];
     for (let i = 0; i < mcqTotal; i++) {
       qListA.push({
         ...mcqs[i % mcqs.length],
@@ -557,7 +557,7 @@ function getDemoQuestionPaper(
       });
     }
 
-    const qListB = [
+    const qListB: Question[] = [
       {
         ...shortQuestions[0],
         id: `q_mix_b_1`,
@@ -566,7 +566,7 @@ function getDemoQuestionPaper(
       },
     ];
 
-    const qListC = [
+    const qListC: Question[] = [
       {
         ...longQuestions[0],
         id: `q_mix_c_1`,
