@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from "@google/generative-ai";
 
-async function getGeminiModel() {
+async function getGeminiModel(systemInstruction?: string) {
   let key = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
   try {
-    const settings = await query<any[]>("SELECT value FROM SystemSetting WHERE \`key\` = 'gemini_api_key'");
+    const settings = await query<any[]>("SELECT value FROM SystemSetting WHERE `key` = 'gemini_api_key'");
     if (settings && settings.length > 0 && settings[0].value) {
       key = settings[0].value;
     }
@@ -14,6 +14,7 @@ async function getGeminiModel() {
   const genAI = new GoogleGenerativeAI(key || "");
   return genAI.getGenerativeModel({
     model: "gemini-2.5-flash",
+    systemInstruction,
     safetySettings: [
       {
         category: HarmCategory.HARM_CATEGORY_HARASSMENT,
@@ -122,7 +123,7 @@ Answer user questions using the provided evaluation context. If the user asks ge
       return NextResponse.json({ success: true, reply });
     }
 
-    const model = await getGeminiModel();
+    const model = await getGeminiModel(systemPrompt);
     const geminiHistory = history.map((msg: any) => ({
       role: msg.sender === "user" ? "user" : "model",
       parts: [{ text: msg.text }],
@@ -130,7 +131,6 @@ Answer user questions using the provided evaluation context. If the user asks ge
 
     const chat = model.startChat({
       history: geminiHistory,
-      systemInstruction: systemPrompt,
     });
 
     const chatResult = await chat.sendMessage(message);
