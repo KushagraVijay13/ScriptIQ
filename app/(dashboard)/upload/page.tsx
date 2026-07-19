@@ -99,51 +99,94 @@ export default function UploadPage() {
   });
 
   const handleEvaluate = async () => {
-    if (!file || !subject || !examType) return;
+    if (!file) return;
 
     const startTime = Date.now();
+    try {
+      setStatus("uploading");
+      setCurrentStep(0);
+      setProgress(20);
 
-    const steps = [
-      { status: "uploading" as const, delay: 1200, progress: 30 },
-      { status: "ocr" as const, delay: 2000, progress: 55 },
-      { status: "evaluating" as const, delay: 3500, progress: 85 },
-      { status: "complete" as const, delay: 1000, progress: 100 },
-    ];
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("subject", subject || "Auto-detect");
+      formData.append("grade", grade || "Auto-detect");
+      formData.append("examType", examType || "Auto-detect");
+      formData.append("totalMarks", totalMarks);
 
-    for (let i = 0; i < steps.length; i++) {
-      const step = steps[i];
-      setStatus(step.status);
-      setCurrentStep(i);
-      setProgress(step.progress);
-      await new Promise((r) => setTimeout(r, step.delay));
+      const uploadRes = await fetch("/api/evaluate/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!uploadRes.ok) {
+        const err = await uploadRes.json();
+        throw new Error(err.error || "Failed to upload file");
+      }
+
+      const uploadData = await uploadRes.json();
+      const uploadId = uploadData.uploadId;
+
+      setStatus("ocr");
+      setCurrentStep(1);
+      setProgress(50);
+
+      setStatus("evaluating");
+      setCurrentStep(2);
+      setProgress(75);
+
+      const processRes = await fetch("/api/evaluate/process", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          uploadId,
+          fileType: file.type,
+          subject: subject || "Auto-detect",
+          grade: grade || "Auto-detect",
+          examType: examType || "Auto-detect",
+          totalMarks: parseInt(totalMarks, 10) || 100,
+          fileName: file.name,
+        }),
+      });
+
+      if (!processRes.ok) {
+        const err = await processRes.json();
+        throw new Error(err.error || "Failed to process evaluation");
+      }
+
+      const processData = await processRes.json();
+      const evalId = processData.evaluationId;
+      const evalResult = processData.result;
+
+      setStatus("complete");
+      setCurrentStep(3);
+      setProgress(100);
+
+      const elapsed = ((Date.now() - startTime) / 1000).toFixed(1) + "s";
+
+      addEvaluation({
+        id: evalId,
+        subject: evalResult.detectedSubject || subject || "Auto-detect",
+        examType: evalResult.detectedExamType || examType || "Auto-detect",
+        grade: evalResult.detectedGrade || grade || undefined,
+        totalMarks: evalResult.totalMarks || parseInt(totalMarks, 10) || 100,
+        obtainedMarks: evalResult.obtainedMarks || 0,
+        percentage: evalResult.percentage || 0,
+        gradeLetter: evalResult.grade || "A",
+        status: "COMPLETED",
+        fileName: file.name,
+        createdAt: new Date().toISOString(),
+        processingTime: elapsed,
+      });
+
+      setTimeout(() => router.push(`/evaluation/${evalId}`), 800);
+    } catch (error: any) {
+      console.error("Evaluation error:", error);
+      setStatus("error");
+      alert("Evaluation failed: " + error.message);
     }
-
-    // Simulate a realistic obtained marks (75–98% of total)
-    const total = parseInt(totalMarks, 10) || 100;
-    const pct = Math.round(75 + Math.random() * 23);
-    const obtained = Math.round((pct / 100) * total);
-    const gradeLetter = computeGrade(pct);
-    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1) + "s";
-    const evalId = `eval_${Date.now()}`;
-
-    // Persist to the evaluation store
-    addEvaluation({
-      id: evalId,
-      subject,
-      examType,
-      grade: grade || undefined,
-      totalMarks: total,
-      obtainedMarks: obtained,
-      percentage: pct,
-      gradeLetter,
-      status: "COMPLETED",
-      fileName: file.name,
-      createdAt: new Date().toISOString(),
-      processingTime: elapsed,
-    });
-
-    // Navigate to result
-    setTimeout(() => router.push(`/evaluation/${evalId}`), 800);
   };
 
   const resetUpload = () => {
@@ -154,7 +197,7 @@ export default function UploadPage() {
   };
 
   const isProcessing = ["uploading", "ocr", "evaluating"].includes(status);
-  const canEvaluate = file && subject && examType && !isProcessing && status !== "complete";
+  const canEvaluate = file && !isProcessing && status !== "complete";
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -398,12 +441,13 @@ export default function UploadPage() {
             <CardContent className="space-y-4">
               {/* Exam type */}
               <div className="space-y-1.5">
-                <Label htmlFor="exam-type-select">Exam Type *</Label>
-                <Select onValueChange={setExamType} disabled={isProcessing}>
+                <Label htmlFor="exam-type-select">Exam Type</Label>
+                <Select onValueChange={(val) => setExamType(val === "auto" ? "" : val)} disabled={isProcessing} defaultValue="auto">
                   <SelectTrigger id="exam-type-select">
-                    <SelectValue placeholder="Select type" />
+                    <SelectValue placeholder="Auto-detect by AI" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="auto">✨ Auto-detect by AI</SelectItem>
                     {examTypes.map((t) => (
                       <SelectItem key={t} value={t}>{t}</SelectItem>
                     ))}
@@ -413,12 +457,13 @@ export default function UploadPage() {
 
               {/* Subject */}
               <div className="space-y-1.5">
-                <Label htmlFor="subject-select">Subject *</Label>
-                <Select onValueChange={setSubject} disabled={isProcessing}>
+                <Label htmlFor="subject-select">Subject</Label>
+                <Select onValueChange={(val) => setSubject(val === "auto" ? "" : val)} disabled={isProcessing} defaultValue="auto">
                   <SelectTrigger id="subject-select">
-                    <SelectValue placeholder="Select subject" />
+                    <SelectValue placeholder="Auto-detect by AI" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="auto">✨ Auto-detect by AI</SelectItem>
                     {subjects.map((s) => (
                       <SelectItem key={s} value={s}>{s}</SelectItem>
                     ))}
@@ -429,11 +474,12 @@ export default function UploadPage() {
               {/* Grade */}
               <div className="space-y-1.5">
                 <Label htmlFor="grade-select">Grade / Level</Label>
-                <Select onValueChange={setGrade} disabled={isProcessing}>
+                <Select onValueChange={(val) => setGrade(val === "auto" ? "" : val)} disabled={isProcessing} defaultValue="auto">
                   <SelectTrigger id="grade-select">
-                    <SelectValue placeholder="Select grade" />
+                    <SelectValue placeholder="Auto-detect by AI" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="auto">✨ Auto-detect by AI</SelectItem>
                     {grades.map((g) => (
                       <SelectItem key={g} value={g}>{g}</SelectItem>
                     ))}
