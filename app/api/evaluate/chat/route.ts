@@ -124,10 +124,15 @@ Answer user questions using the provided evaluation context. If the user asks ge
     }
 
     const model = await getGeminiModel(systemPrompt);
-    const geminiHistory = history.map((msg: any) => ({
+    let geminiHistory = history.map((msg: any) => ({
       role: msg.sender === "user" ? "user" : "model",
       parts: [{ text: msg.text }],
     }));
+
+    // Gemini API constraint: first message in history must be from user
+    if (geminiHistory.length > 0 && geminiHistory[0].role === "model") {
+      geminiHistory = geminiHistory.slice(1);
+    }
 
     const chat = model.startChat({
       history: geminiHistory,
