@@ -34,7 +34,8 @@ export async function POST(request: Request) {
     }
 
     // Save file temporarily
-    const uploadDir = path.join(process.cwd(), "uploads");
+    const os = require("os");
+    const uploadDir = path.join(os.tmpdir(), "scriptiq-uploads");
     await mkdir(uploadDir, { recursive: true });
 
     const fileId = randomUUID();

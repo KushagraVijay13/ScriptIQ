@@ -18,7 +18,8 @@ export async function POST(request: Request) {
     }
 
     // Find the uploaded file
-    const uploadDir = path.join(process.cwd(), "uploads");
+    const os = require("os");
+    const uploadDir = path.join(os.tmpdir(), "scriptiq-uploads");
     const extensions = ["pdf", "jpg", "jpeg", "png", "webp", "docx", "txt"];
     let filePath: string | null = null;
     let actualFileType = fileType;
