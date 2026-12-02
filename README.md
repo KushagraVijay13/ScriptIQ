@@ -273,7 +273,7 @@ This project is licensed under the **ISC License**.
 
 ##  Author
 
-Built by AMAN SHARMA.
+Built by Kushagra Vijay and Aman Sharma.
 
 ---
 
