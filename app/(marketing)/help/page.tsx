@@ -42,7 +42,7 @@ const categories = [
     color: "text-amber-500 bg-amber-500/10",
     articles: [
       { q: "How many free evaluations do I get?", a: "The Free plan includes 10 evaluations per month, renewed on the 1st of each month. No credit card is required. You can upgrade to Pro (100/month) or Premium (unlimited) at any time." },
-      { q: "Can I cancel my subscriptiqn?", a: "Yes, you can cancel at any time from Settings → Subscriptiqn. Your plan will remain active until the end of the billing period, after which you'll revert to the Free tier." },
+      { q: "Can I cancel my subscription?", a: "Yes, you can cancel at any time from Settings → Subscription. Your plan will remain active until the end of the billing period, after which you'll revert to the Free tier." },
     ],
   },
   {
@@ -93,7 +93,7 @@ export default function HelpPage() {
   })).filter((cat) => cat.articles.length > 0);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen text-foreground">
       <Navbar />
       <main className="pt-28 pb-20 px-4">
         <div className="container mx-auto max-w-4xl">

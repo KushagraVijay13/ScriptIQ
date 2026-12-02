@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,27 +10,24 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Sparkles,
   Printer,
-  Download,
   Eye,
   EyeOff,
-  BookOpen,
   FileText,
   Loader2,
   CheckCircle2,
   AlertTriangle,
-  RotateCcw,
-  Clock,
-  Award,
   Sliders,
   Layers,
   Key,
   Copy,
   Check,
   Upload,
+  RotateCcw,
 } from "lucide-react";
 import { downloadPaperAnswerKey } from "@/lib/answer-key-exporter";
+import { cn } from "@/lib/utils";
+import { compressImageForUpload } from "@/lib/image-compress";
 
 interface Question {
   id: string;
@@ -94,13 +90,13 @@ const categoriesMap: Record<string, { exams: string[]; subjects: string[]; hasGr
       "UPSC Civil Services", "State PSC", "SSC CGL", "SSC CHSL", "SSC MTS", "SSC GD",
       "NDA", "CDS", "CAPF", "AFCAT", "Railway (RRB)", "Banking (IBPS/SBI)",
       "LIC AAO", "EPFO", "UGC NET", "CSIR NET", "GATE", "CAT", "MAT", "XAT",
-      "CLAT", "AILET", "CUET", "NEET", "JEE Main", "JEE Advanced", "Olympiads"
+      "CLAT", "AILET", "CUET", "NEET", "JEE Main", "JEE Advanced", "Olympiads",
     ],
     subjects: [
       "Biology", "Physics", "Chemistry", "Mathematics", "Quantitative Aptitude",
       "General Studies Paper 1", "General Studies Paper 2 (CSAT)", "Ethics, Integrity & Aptitude",
       "Verbal Ability & Reading Comprehension", "Logical Reasoning & Data Interpretation",
-      "General Science", "History", "Polity & Governance", "Geography"
+      "General Science", "History", "Polity & Governance", "Geography",
     ],
     hasGrade: false,
   },
@@ -113,7 +109,7 @@ const categoriesMap: Record<string, { exams: string[]; subjects: string[]; hasGr
     exams: [
       "AWS Cloud Practitioner", "AWS Solutions Architect", "Microsoft Azure Administrator",
       "Google Cloud Associate", "Cisco CCNA", "Cisco CCNP", "Red Hat Certified Administrator",
-      "Oracle Database SQL", "Salesforce Associate", "CompTIA Security+", "PMP (Project Management)", "Scrum Master"
+      "Oracle Database SQL", "Salesforce Associate", "CompTIA Security+", "PMP (Project Management)", "Scrum Master",
     ],
     subjects: ["Cloud Computing Fundamentals", "Network Infrastructure & Security", "Relational Database SQL", "Systems Administration", "Project Management Principles", "Agile & Scrum Practices"],
     hasGrade: false,
@@ -122,24 +118,96 @@ const categoriesMap: Record<string, { exams: string[]; subjects: string[]; hasGr
     exams: [
       "Python Developer Certification", "Java Professional Exam", "C++ Certified Associate",
       "JavaScript Specialist", "SQL & Database Administration", "Frontend Development (React)",
-      "Backend API Engineering", "Machine Learning Foundation", "Cyber Security Principles"
+      "Backend API Engineering", "Machine Learning Foundation", "Cyber Security Principles",
     ],
     subjects: ["Python Programming", "Java Programming", "C/C++ Concepts", "JavaScript/React", "SQL Queries", "Algorithms & Data Structures", "Operating Systems & Databases", "Machine Learning & Deep Learning"],
     hasGrade: false,
-  }
+  },
 };
 
+const QUICK_PRESETS = [
+  {
+    id: "cbse-math",
+    title: "CBSE Grade 10 Maths",
+    meta: "50 Marks · 90m · Mixed",
+    category: "School Education",
+    examName: "CBSE",
+    board: "CBSE",
+    subject: "Mathematics",
+    grade: "Grade 10",
+    difficulty: "Medium",
+    paperType: "mixed" as const,
+    totalMarks: "50",
+    duration: "90 Minutes",
+    styles: ["MCQ", "Short Answer", "Long Answer"],
+  },
+  {
+    id: "btech-dbms",
+    title: "B.Tech DBMS Mid-Sem",
+    meta: "40 Marks · 90m · Subjective",
+    category: "College / Higher Education",
+    examName: "B.Tech",
+    board: "University Examination",
+    subject: "Database Management Systems (DBMS)",
+    grade: "Semester 4",
+    difficulty: "Medium",
+    paperType: "subjective" as const,
+    totalMarks: "40",
+    duration: "90 Minutes",
+    styles: ["Short Answer", "Long Answer", "Numericals"],
+  },
+  {
+    id: "jee-physics",
+    title: "JEE Main Physics Drill",
+    meta: "60 Marks · 60m · Objective",
+    category: "Competitive Exams",
+    examName: "JEE Main",
+    board: "NTA",
+    subject: "Physics",
+    grade: "Target Batch",
+    difficulty: "Hard",
+    paperType: "objective" as const,
+    totalMarks: "60",
+    duration: "60 Minutes",
+    styles: ["MCQ", "Numericals"],
+  },
+  {
+    id: "aws-cloud",
+    title: "AWS Cloud Practitioner",
+    meta: "30 Marks · 45m · Objective",
+    category: "Professional Certifications",
+    examName: "AWS Cloud Practitioner",
+    board: "AWS Training",
+    subject: "Cloud Computing Fundamentals",
+    grade: "Associate",
+    difficulty: "Medium",
+    paperType: "objective" as const,
+    totalMarks: "30",
+    duration: "45 Minutes",
+    styles: ["MCQ"],
+  },
+];
+
 const schoolGrades = [
-  "Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8",
-  "Grade 9", "Grade 10", "Grade 11", "Grade 12"
+  "Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5", "Grade 6",
+  "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12",
 ];
 
 const difficulties = ["Easy", "Medium", "Hard"];
 const languages = ["English", "Hindi", "Spanish", "French", "German"];
 const negativeMarkingOptions = ["None", "0.25 Marks", "0.33 Marks (1/3rd)", "0.50 Marks", "1 Mark"];
+const questionStyleList = [
+  "MCQ",
+  "Fill in Blanks",
+  "True/False",
+  "Short Answer",
+  "Long Answer",
+  "Coding Questions",
+  "Assertion & Reason",
+  "Numericals",
+];
 
 export default function GeneratePaperPage() {
-  // Primary Configuration
   const [category, setCategory] = useState("School Education");
   const [examName, setExamName] = useState("CBSE");
   const [boardOrUniversity, setBoardOrUniversity] = useState("CBSE");
@@ -154,38 +222,33 @@ export default function GeneratePaperPage() {
   const [negativeMarking, setNegativeMarking] = useState("None");
   const [language, setLanguage] = useState("English");
   const [selectedQuestionTypes, setSelectedQuestionTypes] = useState<string[]>([
-    "MCQ", "Short Answer", "Long Answer"
+    "MCQ", "Short Answer", "Long Answer",
   ]);
   const [institution, setInstitution] = useState("SCRIPTIQ ACADEMY / BOARD EXAMINATION");
 
-  // Syllabus configuration
   const [syllabusText, setSyllabusText] = useState("");
   const [uploadId, setUploadId] = useState("");
+  const [inlineFile, setInlineFile] = useState<{ data: string; mimeType: string; ext: string } | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState("");
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Custom Breakdown
   const [enableCustomBreakdown, setEnableCustomBreakdown] = useState(false);
   const [count1m, setCount1m] = useState("5");
   const [count2m, setCount2m] = useState("5");
   const [count3m, setCount3m] = useState("3");
   const [count5m, setCount5m] = useState("2");
 
-  // UI States
   const [generating, setGenerating] = useState(false);
   const [showAnswerKey, setShowAnswerKey] = useState(false);
   const [paper, setPaper] = useState<QuestionPaperData | null>(null);
   const [copied, setCopied] = useState(false);
 
   const finalSubject = customSubject.trim() || subject;
-  const finalGrade = categoriesMap[category].hasGrade ? (customGrade.trim() || grade) : "Undergraduate / Professional";
-
-  const breakdownTotalMarks =
-    (parseInt(count1m) || 0) * 1 +
-    (parseInt(count2m) || 0) * 2 +
-    (parseInt(count3m) || 0) * 3 +
-    (parseInt(count5m) || 0) * 5;
+  const finalGrade = categoriesMap[category].hasGrade ? (customGrade.trim() || grade) : (customGrade.trim() || "Undergraduate / Professional");
+  const effectiveMarks = enableCustomBreakdown
+    ? (parseInt(count1m) || 0) * 1 + (parseInt(count2m) || 0) * 2 + (parseInt(count3m) || 0) * 3 + (parseInt(count5m) || 0) * 5
+    : parseInt(totalMarks) || 50;
 
   const totalQuestionCount =
     (parseInt(count1m) || 0) +
@@ -193,7 +256,25 @@ export default function GeneratePaperPage() {
     (parseInt(count3m) || 0) +
     (parseInt(count5m) || 0);
 
-  // Validation Check
+  const applyPreset = (preset: (typeof QUICK_PRESETS)[number]) => {
+    setCategory(preset.category);
+    setExamName(preset.examName);
+    setBoardOrUniversity(preset.board);
+    setSubject(preset.subject);
+    setCustomSubject("");
+    if (categoriesMap[preset.category].hasGrade) {
+      setGrade(preset.grade);
+      setCustomGrade("");
+    } else {
+      setCustomGrade(preset.grade);
+    }
+    setDifficulty(preset.difficulty);
+    setPaperType(preset.paperType);
+    setTotalMarks(preset.totalMarks);
+    setDuration(preset.duration);
+    setSelectedQuestionTypes(preset.styles);
+  };
+
   const getValidationWarnings = () => {
     const warnings: string[] = [];
     const lowerSub = finalSubject.toLowerCase();
@@ -202,25 +283,25 @@ export default function GeneratePaperPage() {
       const numericGrade = parseInt(finalGrade.replace(/\D/g, ""));
       if (numericGrade && numericGrade <= 5) {
         if (examName === "UPSC Civil Services" || examName === "GATE" || examName === "JEE Advanced") {
-          warnings.push(`Warning: ${examName} is an advanced entrance/certification exam and cannot be paired with elementary ${finalGrade}.`);
+          warnings.push(`${examName} is an advanced entrance exam and cannot be paired with ${finalGrade}.`);
         }
       }
     }
 
     if (examName === "NEET") {
       if (!lowerSub.includes("biolog") && !lowerSub.includes("physic") && !lowerSub.includes("chemist") && !lowerSub.includes("science")) {
-        warnings.push("Warning: NEET represents medical syllabus and typically evaluates Biology, Chemistry, or Physics.");
+        warnings.push("NEET typically evaluates Biology, Chemistry, or Physics.");
       }
     }
 
     if (examName === "JEE Main" || examName === "JEE Advanced") {
       if (!lowerSub.includes("math") && !lowerSub.includes("physic") && !lowerSub.includes("chemist") && !lowerSub.includes("science")) {
-        warnings.push("Warning: JEE exam evaluates Physics, Chemistry, or Mathematics.");
+        warnings.push("JEE evaluates Physics, Chemistry, or Mathematics.");
       }
     }
 
     if (examName === "GATE" && lowerSub.includes("ethics")) {
-      warnings.push("Warning: GATE syllabus is technically oriented and doesn't contain a general humanities 'Ethics' subject.");
+      warnings.push("GATE syllabus does not include a general 'Ethics' subject.");
     }
 
     return warnings;
@@ -240,21 +321,23 @@ export default function GeneratePaperPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.type === "text/plain") {
+    if (file.type === "text/plain" || file.name.toLowerCase().endsWith(".txt")) {
       const reader = new FileReader();
       reader.onload = (event) => {
-        setSyllabusText(event.target?.result as string || "");
+        setSyllabusText((event.target?.result as string) || "");
       };
       reader.readAsText(file);
+      setUploadId("");
+      setInlineFile(null);
       setUploadedFileName(file.name);
       return;
     }
 
-    // Backend uploader for PDF or images
     setUploading(true);
     try {
+      const uploadFile = await compressImageForUpload(file);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", uploadFile);
       const res = await fetch("/api/evaluate/upload", {
         method: "POST",
         body: formData,
@@ -262,13 +345,14 @@ export default function GeneratePaperPage() {
       const data = await res.json();
       if (data.success) {
         setUploadId(data.uploadId);
-        setUploadedFileName(file.name);
+        setInlineFile(data.inlineFile || null);
+        setUploadedFileName(uploadFile.name);
       } else {
         alert(data.error || "File upload failed.");
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert("An error occurred during upload.");
+      alert(err?.message || "An error occurred during upload.");
     } finally {
       setUploading(false);
     }
@@ -277,7 +361,6 @@ export default function GeneratePaperPage() {
   const handleGenerate = async () => {
     setGenerating(true);
     try {
-      const parsedMarks = enableCustomBreakdown ? breakdownTotalMarks : parseInt(totalMarks) || 50;
       const res = await fetch("/api/generate-paper", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -289,13 +372,14 @@ export default function GeneratePaperPage() {
           grade: finalGrade,
           difficulty,
           paperType,
-          totalMarks: parsedMarks,
+          totalMarks: effectiveMarks,
           duration,
           negativeMarking,
           language,
           questionTypes: selectedQuestionTypes,
           syllabusText,
           uploadId,
+          inlineFile,
           institution,
           questionBreakdown: enableCustomBreakdown
             ? {
@@ -370,220 +454,209 @@ DURATION: ${paper.duration.toUpperCase()} | MAX MARKS: ${paper.totalMarks}
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      {/* Page Header */}
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="no-print">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <h1 className="text-3xl font-bold font-heading text-slate-100">Advanced AI Paper Generator</h1>
-              <Badge variant="outline" className="text-xs border-primary/40 text-primary">
-                Multi-Level Engine v2.0
-              </Badge>
-            </div>
-            <p className="text-slate-400 text-sm">
-              Syllabus-aware and grade-intelligent exam design for schools, colleges, competitive, and professional certifications.
-            </p>
-          </div>
-
-          {paper && (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowAnswerKey(!showAnswerKey)}
-                className="gap-2 border-slate-700 text-slate-300 hover:bg-slate-800"
-                id="toggle-answers-btn"
-              >
-                {showAnswerKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                {showAnswerKey ? "Hide Answer Key" : "Show Answer Key"}
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => downloadPaperAnswerKey(paper)}
-                className="gap-2 border-green-500/40 text-green-400 hover:bg-green-950/30"
-                id="download-answer-key-btn"
-              >
-                <Key className="h-4 w-4" />
-                Download Answer Key
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCopyToClipboard}
-                className="gap-2 border-slate-700 text-slate-300 hover:bg-slate-800"
-                id="copy-docx-btn"
-              >
-                {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
-                {copied ? "Copied!" : "Copy DOCX Format"}
-              </Button>
-
-              <Button
-                variant="gradient"
-                size="sm"
-                onClick={handlePrint}
-                className="btn-glow gap-2"
-                id="export-pdf-btn"
-              >
-                <Printer className="h-4 w-4" />
-                Print / Save PDF
-              </Button>
-            </div>
-          )}
+    <div className="w-full max-w-[1440px] mx-auto space-y-6 animate-fade-in">
+      {/* Header Toolbar */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold font-heading tracking-tight text-foreground">
+            Exam Paper Studio
+          </h1>
+          <p className="text-muted-foreground text-base mt-1">
+            Configure curriculum parameters on the left and review the formatted sheet on the right.
+          </p>
         </div>
-      </motion.div>
 
-      <div className="grid lg:grid-cols-12 gap-6">
-        {/* Left Side: Advanced Config Panel */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="lg:col-span-4 space-y-4 no-print"
-        >
-          <Card className="border-slate-800 bg-slate-900/40 backdrop-blur-xl">
-            <CardHeader className="pb-3 border-b border-slate-800">
-              <CardTitle className="text-base flex items-center gap-2 text-slate-100">
+        {paper && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              variant="outline"
+              onClick={() => setPaper(null)}
+              className="gap-2"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Templates
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setShowAnswerKey(!showAnswerKey)}
+              className="gap-2"
+              id="toggle-answers-btn"
+            >
+              {showAnswerKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {showAnswerKey ? "Hide Keys" : "Show Keys"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => downloadPaperAnswerKey(paper)}
+              className="gap-2"
+              id="download-answer-key-btn"
+            >
+              <Key className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              Answer Key
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleCopyToClipboard}
+              className="gap-2"
+              id="copy-docx-btn"
+            >
+              {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+              {copied ? "Copied" : "Copy Text"}
+            </Button>
+            <Button onClick={handlePrint} className="gap-2" id="export-pdf-btn">
+              <Printer className="h-4 w-4" />
+              Print / PDF
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Split Workbench */}
+      <div className="grid lg:grid-cols-12 gap-6 items-start">
+        {/* Left Sticky Scrollable Specification Drawer */}
+        <div className="lg:col-span-5 xl:col-span-4 no-print lg:sticky lg:top-20">
+          <Card className="lg:max-h-[calc(100vh-6.25rem)] flex flex-col overflow-hidden shadow-card">
+            <CardHeader className="py-4 px-5 border-b border-border flex flex-row items-center justify-between shrink-0 bg-secondary/30">
+              <div className="flex items-center gap-2">
                 <Sliders className="h-4 w-4 text-primary" />
-                Exam Configurations
-              </CardTitle>
-              <CardDescription className="text-slate-400">Tailor instructions, grade weights, and syllabus scope</CardDescription>
+                <CardTitle className="text-base font-semibold">Paper Specification</CardTitle>
+              </div>
+              <span className="font-mono text-xs font-semibold text-primary tabular-nums bg-primary/10 px-2.5 py-1 rounded">
+                {effectiveMarks} Marks
+              </span>
             </CardHeader>
-            <CardContent className="space-y-4 pt-4">
-              
-              {/* Category selector */}
-              <div className="space-y-1.5">
-                <Label htmlFor="category-select" className="text-xs font-semibold text-slate-300">Exam Category</Label>
-                <Select value={category} onValueChange={handleCategoryChange}>
-                  <SelectTrigger id="category-select" className="bg-slate-950 border-slate-800 text-slate-100">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-slate-900 border-slate-800 text-slate-100">
-                    {Object.keys(categoriesMap).map((cat) => (
-                      <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
 
-              {/* Exam Name selector */}
-              <div className="space-y-1.5">
-                <Label htmlFor="exam-select" className="text-xs font-semibold text-slate-300">Exam / Certification Name</Label>
-                <Select value={examName} onValueChange={setExamName}>
-                  <SelectTrigger id="exam-select" className="bg-slate-950 border-slate-800 text-slate-100">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-slate-900 border-slate-800 text-slate-100">
-                    {categoriesMap[category].exams.map((ex) => (
-                      <SelectItem key={ex} value={ex}>{ex}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Board / University */}
-              {(category === "School Education" || category === "College / Higher Education") && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="board-input" className="text-xs font-semibold text-slate-300">Board / University Name</Label>
-                  <Input
-                    id="board-input"
-                    value={boardOrUniversity}
-                    onChange={(e) => setBoardOrUniversity(e.target.value)}
-                    placeholder="e.g. CBSE / Delhi University"
-                    className="bg-slate-950 border-slate-800 text-slate-100 placeholder:text-slate-600 focus:ring-primary/40 focus:border-primary"
-                  />
-                </div>
-              )}
-
-              {/* Grade Selector (if school) */}
-              {categoriesMap[category].hasGrade ? (
-                <div className="space-y-1.5">
-                  <Label htmlFor="grade-select" className="text-xs font-semibold text-slate-300">Class / Grade</Label>
-                  <Select value={grade} onValueChange={setGrade}>
-                    <SelectTrigger id="grade-select" className="bg-slate-950 border-slate-800 text-slate-100">
+            <CardContent className="p-5 space-y-4 overflow-y-auto flex-1">
+              {/* Row 1: Category & Exam */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="category-select" className="text-xs text-muted-foreground">Category</Label>
+                  <Select value={category} onValueChange={handleCategoryChange}>
+                    <SelectTrigger id="category-select" className="h-10 text-sm">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-slate-900 border-slate-800 text-slate-100">
-                      {schoolGrades.map((g) => (
-                        <SelectItem key={g} value={g}>{g}</SelectItem>
+                    <SelectContent>
+                      {Object.keys(categoriesMap).map((cat) => (
+                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <Label htmlFor="custom-grade" className="text-xs font-semibold text-slate-300">Education Tier / Year Description</Label>
-                  <Input
-                    id="custom-grade"
-                    value={customGrade}
-                    onChange={(e) => setCustomGrade(e.target.value)}
-                    placeholder="e.g. B.Tech Year 3, Senior Exec"
-                    className="bg-slate-950 border-slate-800 text-slate-100"
-                  />
-                </div>
-              )}
 
-              {/* Subject Select & Custom Input */}
-              <div className="space-y-1.5">
-                <Label htmlFor="subject-select" className="text-xs font-semibold text-slate-300">Subject Area</Label>
-                <div className="space-y-2">
-                  <Select value={subject} onValueChange={setSubject}>
-                    <SelectTrigger id="subject-select" className="bg-slate-950 border-slate-800 text-slate-100">
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="exam-select" className="text-xs text-muted-foreground">Exam / Track</Label>
+                  <Select value={examName} onValueChange={setExamName}>
+                    <SelectTrigger id="exam-select" className="h-10 text-sm">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-slate-900 border-slate-800 text-slate-100">
+                    <SelectContent>
+                      {categoriesMap[category].exams.map((ex) => (
+                        <SelectItem key={ex} value={ex}>{ex}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Row 2: Subject & Grade/Tier */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="subject-select" className="text-xs text-muted-foreground">Subject</Label>
+                  <Select value={subject} onValueChange={setSubject}>
+                    <SelectTrigger id="subject-select" className="h-10 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
                       {categoriesMap[category].subjects.map((sub) => (
                         <SelectItem key={sub} value={sub}>{sub}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+
+                {categoriesMap[category].hasGrade ? (
+                  <div className="space-y-1.5 min-w-0">
+                    <Label htmlFor="grade-select" className="text-xs text-muted-foreground">Class / Grade</Label>
+                    <Select value={grade} onValueChange={setGrade}>
+                      <SelectTrigger id="grade-select" className="h-10 text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {schoolGrades.map((g) => (
+                          <SelectItem key={g} value={g}>{g}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5 min-w-0">
+                    <Label htmlFor="custom-grade" className="text-xs text-muted-foreground">Level / Semester</Label>
+                    <Input
+                      id="custom-grade"
+                      value={customGrade}
+                      onChange={(e) => setCustomGrade(e.target.value)}
+                      placeholder="e.g. Sem 4 / Target"
+                      className="h-10 text-sm"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Row 3: Custom Subject + Board */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5 min-w-0">
+                  <Label className="text-xs text-muted-foreground">Custom Subject</Label>
                   <Input
-                    placeholder="Or type custom subject..."
+                    placeholder="Optional override..."
                     value={customSubject}
                     onChange={(e) => setCustomSubject(e.target.value)}
-                    className="bg-slate-950 border-slate-800 text-slate-100 placeholder:text-slate-650 h-9"
+                    className="h-9 text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="board-input" className="text-xs text-muted-foreground">Board / Authority</Label>
+                  <Input
+                    id="board-input"
+                    value={boardOrUniversity}
+                    onChange={(e) => setBoardOrUniversity(e.target.value)}
+                    placeholder="e.g. CBSE"
+                    className="h-9 text-sm"
                   />
                 </div>
               </div>
 
-              {/* Institution */}
+              {/* Row 4: Institution Header */}
               <div className="space-y-1.5">
-                <Label htmlFor="inst-input" className="text-xs font-semibold text-slate-300">Institution Header Title</Label>
+                <Label htmlFor="inst-input" className="text-xs text-muted-foreground">Institution Header</Label>
                 <Input
                   id="inst-input"
                   value={institution}
                   onChange={(e) => setInstitution(e.target.value)}
-                  placeholder="e.g. Stanford University"
-                  className="bg-slate-950 border-slate-800 text-slate-100 h-9"
+                  placeholder="e.g. Delhi Public School"
+                  className="h-9 text-sm"
                 />
               </div>
 
-              {/* Form Warnings Alert */}
               {validationWarnings.length > 0 && (
-                <div className="p-3 rounded-xl bg-amber-950/20 border border-amber-800/40 text-xs text-amber-300 space-y-1">
-                  <p className="font-bold flex items-center gap-1">
-                    <AlertTriangle className="h-3.5 w-3.5 text-amber-400" /> Validation Warnings
-                  </p>
-                  <ul className="list-disc list-inside pl-1 space-y-0.5">
+                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/25 text-xs text-amber-700 dark:text-amber-300 flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
                     {validationWarnings.map((warn, i) => (
-                      <li key={i}>{warn}</li>
+                      <p key={i}>{warn}</p>
                     ))}
-                  </ul>
+                  </div>
                 </div>
               )}
 
-              {/* Difficulty & Marks & Duration */}
-              <div className="grid grid-cols-3 gap-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="diff-select" className="text-xs font-semibold text-slate-300">Difficulty</Label>
+              {/* Row 5: Difficulty / Marks / Duration */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="diff-select" className="text-xs text-muted-foreground">Difficulty</Label>
                   <Select value={difficulty} onValueChange={setDifficulty}>
-                    <SelectTrigger id="diff-select" className="bg-slate-950 border-slate-800 text-slate-100 h-9">
+                    <SelectTrigger id="diff-select" className="h-9 text-sm">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-slate-900 border-slate-800 text-slate-100">
+                    <SelectContent>
                       {difficulties.map((d) => (
                         <SelectItem key={d} value={d}>{d}</SelectItem>
                       ))}
@@ -591,35 +664,36 @@ DURATION: ${paper.duration.toUpperCase()} | MAX MARKS: ${paper.totalMarks}
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="marks-input" className="text-xs font-semibold text-slate-300">Total Marks</Label>
+                  <Label htmlFor="marks-input" className="text-xs text-muted-foreground">Total Marks</Label>
                   <Input
                     id="marks-input"
                     type="number"
                     value={totalMarks}
                     onChange={(e) => setTotalMarks(e.target.value)}
-                    className="bg-slate-950 border-slate-800 text-slate-100 h-9"
+                    disabled={enableCustomBreakdown}
+                    className="h-9 text-sm font-mono"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="duration-input" className="text-xs font-semibold text-slate-300">Time Limit</Label>
+                  <Label htmlFor="duration-input" className="text-xs text-muted-foreground">Duration</Label>
                   <Input
                     id="duration-input"
                     value={duration}
                     onChange={(e) => setDuration(e.target.value)}
-                    className="bg-slate-950 border-slate-800 text-slate-100 h-9"
+                    className="h-9 text-sm"
                   />
                 </div>
               </div>
 
-              {/* Negative marking & Language */}
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="neg-marking" className="text-xs font-semibold text-slate-300">Negative Marking</Label>
+              {/* Row 6: Format + Negative Marking + Language */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5 min-w-0">
+                  <Label htmlFor="neg-marking" className="text-xs text-muted-foreground">Negative Marking</Label>
                   <Select value={negativeMarking} onValueChange={setNegativeMarking}>
-                    <SelectTrigger id="neg-marking" className="bg-slate-950 border-slate-800 text-slate-100 h-9">
+                    <SelectTrigger id="neg-marking" className="h-9 text-sm">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-slate-900 border-slate-800 text-slate-100">
+                    <SelectContent>
                       {negativeMarkingOptions.map((opt) => (
                         <SelectItem key={opt} value={opt}>{opt}</SelectItem>
                       ))}
@@ -627,12 +701,12 @@ DURATION: ${paper.duration.toUpperCase()} | MAX MARKS: ${paper.totalMarks}
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="lang-select" className="text-xs font-semibold text-slate-300">Language</Label>
+                  <Label htmlFor="lang-select" className="text-xs text-muted-foreground">Language</Label>
                   <Select value={language} onValueChange={setLanguage}>
-                    <SelectTrigger id="lang-select" className="bg-slate-950 border-slate-800 text-slate-100 h-9">
+                    <SelectTrigger id="lang-select" className="h-9 text-sm">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-slate-900 border-slate-800 text-slate-100">
+                    <SelectContent>
                       {languages.map((l) => (
                         <SelectItem key={l} value={l}>{l}</SelectItem>
                       ))}
@@ -641,14 +715,14 @@ DURATION: ${paper.duration.toUpperCase()} | MAX MARKS: ${paper.totalMarks}
                 </div>
               </div>
 
-              {/* Paper Format (Objective vs Subjective vs Mixed) */}
+              {/* Format segmented control */}
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-300">Question Format</Label>
-                <div className="grid grid-cols-3 gap-2">
+                <Label className="text-xs text-muted-foreground">Paper Format</Label>
+                <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-border bg-secondary/50 p-1">
                   {[
-                    { id: "objective", label: "Objective", desc: "MCQs Only" },
-                    { id: "subjective", label: "Subjective", desc: "Theory" },
-                    { id: "mixed", label: "Mixed", desc: "Combined" },
+                    { id: "objective", label: "Objective" },
+                    { id: "subjective", label: "Subjective" },
+                    { id: "mixed", label: "Mixed" },
                   ].map((type) => {
                     const active = paperType === type.id;
                     return (
@@ -656,377 +730,386 @@ DURATION: ${paper.duration.toUpperCase()} | MAX MARKS: ${paper.totalMarks}
                         key={type.id}
                         type="button"
                         onClick={() => setPaperType(type.id as any)}
-                        className={`p-2 rounded-xl border text-left transition-all ${
+                        className={cn(
+                          "py-2 px-2.5 rounded-md text-xs transition-colors",
                           active
-                            ? "border-primary bg-primary/10 text-primary font-semibold shadow-sm"
-                            : "border-slate-850 hover:border-slate-700 bg-slate-950 text-slate-400"
-                        }`}
+                            ? "bg-card text-foreground shadow-xs border border-border font-semibold"
+                            : "text-muted-foreground hover:text-foreground"
+                        )}
                       >
-                        <p className="text-xs font-bold leading-tight">{type.label}</p>
-                        <p className="text-[9px] opacity-75 mt-0.5">{type.desc}</p>
+                        {type.label}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Question Types checklist selector */}
-              <div className="space-y-2">
-                <Label className="text-xs font-semibold text-slate-300">Question Styles to Include</Label>
-                <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl border border-slate-800 bg-slate-950 text-xs">
-                  {["MCQ", "Fill in Blanks", "True/False", "Short Answer", "Long Answer", "Coding Questions", "Assertion & Reason", "Numericals"].map((styleType) => {
+              {/* Compact Question Style Chips */}
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Question Types</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {questionStyleList.map((styleType) => {
                     const selected = selectedQuestionTypes.includes(styleType);
                     return (
-                      <label key={styleType} className="flex items-center gap-1.5 text-slate-400 cursor-pointer hover:text-slate-200">
-                        <input
-                          type="checkbox"
-                          checked={selected}
-                          onChange={() => handleQuestionTypeToggle(styleType)}
-                          className="h-3.5 w-3.5 rounded border-slate-850 text-primary focus:ring-primary accent-primary"
-                        />
-                        <span>{styleType}</span>
-                      </label>
+                      <button
+                        key={styleType}
+                        type="button"
+                        onClick={() => handleQuestionTypeToggle(styleType)}
+                        className={cn(
+                          "px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors",
+                          selected
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-card text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {styleType}
+                      </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Syllabus input & file uploader */}
-              <div className="space-y-3 pt-3 border-t border-slate-800">
-                <div>
-                  <Label className="text-xs font-bold text-slate-300 flex items-center justify-between">
-                    Syllabus Scope Limits
-                    {uploadedFileName && (
-                      <Badge variant="success" className="text-[10px] py-0 px-2">
-                        File Staged
-                      </Badge>
-                    )}
-                  </Label>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Input chapters or upload a TXT/PDF file</p>
+              {/* Syllabus scope */}
+              <div className="space-y-2 pt-2 border-t border-border">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-semibold text-foreground">Syllabus Scope</Label>
+                  {uploadedFileName && (
+                    <Badge variant="success" className="text-xs font-mono py-0">
+                      {uploadedFileName}
+                    </Badge>
+                  )}
                 </div>
-
                 <Textarea
                   value={syllabusText}
                   onChange={(e) => setSyllabusText(e.target.value)}
-                  placeholder="Paste syllabus text or describe target topics here..."
-                  className="bg-slate-950 border-slate-800 text-slate-100 text-xs h-20 placeholder:text-slate-700 focus:ring-primary/40 focus:border-primary"
+                  placeholder="Optional: paste chapters, modules, or exclusions..."
+                  className="text-sm h-20 bg-card resize-none"
                 />
-
-                <div className="flex items-center gap-2">
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileUpload}
-                    className="hidden"
-                    accept=".txt,.pdf,.png,.jpg,.jpeg,.webp"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="w-full gap-2 border-slate-800 text-slate-400 bg-slate-950/20 hover:bg-slate-800 hover:text-slate-200"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploading}
-                  >
-                    {uploading ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Upload className="h-3.5 w-3.5" />
-                    )}
-                    {uploadedFileName ? `Re-upload File` : `Upload Syllabus File`}
-                  </Button>
-                </div>
-                {uploadedFileName && (
-                  <p className="text-[10px] text-slate-500 font-mono text-center truncate">
-                    Loaded: {uploadedFileName}
-                  </p>
-                )}
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleFileUpload}
+                  className="hidden"
+                  accept=".txt,.pdf,.docx,.png,.jpg,.jpeg,.webp,.heic,.heif"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full gap-2 text-xs h-9"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                >
+                  {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                  {uploadedFileName ? "Replace Syllabus File" : "Attach Syllabus (PDF / DOCX / TXT)"}
+                </Button>
               </div>
 
-              {/* Custom Breakdown configuration */}
-              <div className="pt-3 border-t border-slate-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label className="text-xs font-bold flex items-center gap-1.5 cursor-pointer text-slate-300">
-                      <Layers className="h-3.5 w-3.5 text-primary" />
-                      Detailed Marks Breakdown
-                    </Label>
-                    <p className="text-[10px] text-slate-400">Configure count per score level</p>
-                  </div>
+              {/* Custom Mark Distribution */}
+              <div className="pt-2 border-t border-border space-y-2.5">
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="text-xs font-medium flex items-center gap-1.5 text-foreground">
+                    <Layers className="h-3.5 w-3.5 text-primary" />
+                    Custom Question Counts
+                  </span>
                   <input
                     type="checkbox"
                     checked={enableCustomBreakdown}
                     onChange={(e) => setEnableCustomBreakdown(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-850 text-primary accent-primary cursor-pointer"
+                    className="h-4 w-4 rounded accent-primary cursor-pointer"
                   />
-                </div>
+                </label>
 
                 {enableCustomBreakdown && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="p-3 bg-slate-950 rounded-xl space-y-3 border border-slate-850"
-                  >
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1">
-                        <Label htmlFor="cnt-1m" className="text-[10px] font-semibold text-slate-400">1-Mark Questions</Label>
-                        <Input
-                          id="cnt-1m"
-                          type="number"
-                          value={count1m}
-                          onChange={(e) => setCount1m(e.target.value)}
-                          className="h-8 text-xs bg-slate-900 border-slate-800 text-slate-100"
-                        />
+                  <div className="p-2.5 bg-secondary/40 rounded-lg space-y-2 border border-border">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <div>
+                        <Label htmlFor="cnt-1m" className="text-[10px] text-muted-foreground">1M</Label>
+                        <Input id="cnt-1m" type="number" value={count1m} onChange={(e) => setCount1m(e.target.value)} className="h-7 text-xs font-mono px-2" />
                       </div>
-                      <div className="space-y-1">
-                        <Label htmlFor="cnt-2m" className="text-[10px] font-semibold text-slate-400">2-Mark Questions</Label>
-                        <Input
-                          id="cnt-2m"
-                          type="number"
-                          value={count2m}
-                          onChange={(e) => setCount2m(e.target.value)}
-                          className="h-8 text-xs bg-slate-900 border-slate-800 text-slate-100"
-                        />
+                      <div>
+                        <Label htmlFor="cnt-2m" className="text-[10px] text-muted-foreground">2M</Label>
+                        <Input id="cnt-2m" type="number" value={count2m} onChange={(e) => setCount2m(e.target.value)} className="h-7 text-xs font-mono px-2" />
                       </div>
-                      <div className="space-y-1">
-                        <Label htmlFor="cnt-3m" className="text-[10px] font-semibold text-slate-400">3-Mark Questions</Label>
-                        <Input
-                          id="cnt-3m"
-                          type="number"
-                          value={count3m}
-                          onChange={(e) => setCount3m(e.target.value)}
-                          className="h-8 text-xs bg-slate-900 border-slate-800 text-slate-100"
-                        />
+                      <div>
+                        <Label htmlFor="cnt-3m" className="text-[10px] text-muted-foreground">3M</Label>
+                        <Input id="cnt-3m" type="number" value={count3m} onChange={(e) => setCount3m(e.target.value)} className="h-7 text-xs font-mono px-2" />
                       </div>
-                      <div className="space-y-1">
-                        <Label htmlFor="cnt-5m" className="text-[10px] font-semibold text-slate-400">5-Mark Questions</Label>
-                        <Input
-                          id="cnt-5m"
-                          type="number"
-                          value={count5m}
-                          onChange={(e) => setCount5m(e.target.value)}
-                          className="h-8 text-xs bg-slate-900 border-slate-800 text-slate-100"
-                        />
+                      <div>
+                        <Label htmlFor="cnt-5m" className="text-[10px] text-muted-foreground">5M</Label>
+                        <Input id="cnt-5m" type="number" value={count5m} onChange={(e) => setCount5m(e.target.value)} className="h-7 text-xs font-mono px-2" />
                       </div>
                     </div>
-                    <div className="p-2 rounded bg-primary/10 flex items-center justify-between text-xs font-semibold text-primary">
-                      <span>{totalQuestionCount} Questions</span>
-                      <Badge variant="info" className="text-[10px] font-bold">{breakdownTotalMarks} Marks</Badge>
-                    </div>
-                  </motion.div>
+                    <p className="text-[11px] font-mono text-primary font-medium">
+                      {totalQuestionCount} questions · {effectiveMarks} marks total
+                    </p>
+                  </div>
                 )}
               </div>
+            </CardContent>
 
+            {/* Pinned Generate Bar */}
+            <div className="p-3.5 border-t border-border bg-card shrink-0">
               <Button
                 id="generate-paper-btn"
-                variant="gradient"
-                className="w-full btn-glow gap-2 mt-2 h-11"
+                className="w-full gap-2 h-10"
                 onClick={handleGenerate}
-                disabled={generating || validationWarnings.some(w => w.startsWith("Error"))}
+                disabled={generating || validationWarnings.some((w) => w.startsWith("Error"))}
               >
                 {generating ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Assembling Exam Paper...
+                    Generating Question Paper...
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-4 w-4" />
-                    Generate Exam Paper
+                    <FileText className="h-4 w-4" />
+                    {paper ? "Regenerate Paper" : "Generate Exam Paper"}
                   </>
                 )}
               </Button>
-            </CardContent>
+            </div>
           </Card>
-        </motion.div>
+        </div>
 
-        {/* Right Side: Interactive Paper Viewer */}
-        <div className="lg:col-span-8 space-y-4">
+        {/* Right Live Document Canvas */}
+        <div className="lg:col-span-7 xl:col-span-8 space-y-4">
           {!paper ? (
-            <Card className="text-center py-32 border-dashed border-slate-800 bg-slate-900/10 backdrop-blur no-print">
-              <CardContent className="space-y-4">
-                <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
-                  <FileText className="h-8 w-8 animate-pulse" />
+            <div className="space-y-4 no-print">
+              {/* Quick-Fill Exam Presets */}
+              <Card>
+                <CardHeader className="py-3 px-4 border-b border-border flex flex-row items-center justify-between">
+                  <CardTitle className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                    Quick-Start Exam Templates
+                  </CardTitle>
+                  <span className="text-[11px] text-muted-foreground">Click to load parameters</span>
+                </CardHeader>
+                <CardContent className="p-3 grid sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+                  {QUICK_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => applyPreset(preset)}
+                      className={cn(
+                        "text-left rounded-lg border p-3 transition-colors hover:border-primary/50 hover:bg-secondary/40",
+                        examName === preset.examName && finalSubject === preset.subject
+                          ? "border-primary bg-primary/5"
+                          : "border-border bg-card"
+                      )}
+                    >
+                      <p className="text-xs font-semibold text-foreground truncate">{preset.title}</p>
+                      <p className="text-[11px] font-mono text-muted-foreground mt-1">{preset.meta}</p>
+                    </button>
+                  ))}
+                </CardContent>
+              </Card>
+
+              {/* Live Document Blueprint Preview (Zero Empty Space) */}
+              <div className="bg-white text-slate-900 border border-border rounded-xl shadow-card p-4 sm:p-6 md:p-10 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                  <div>
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-blue-700 font-semibold">
+                      Live Paper Blueprint
+                    </span>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Updates in real time from your specification panel
+                    </p>
+                  </div>
+                  <Button size="sm" onClick={handleGenerate} disabled={generating} className="gap-1.5">
+                    {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
+                    {generating ? "Generating..." : "Assemble Full Paper"}
+                  </Button>
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold font-heading text-slate-200">System Ready</h3>
-                  <p className="text-sm text-slate-400 max-w-sm mx-auto mt-1">
-                    Select your parameters on the left and trigger generation. Fallbacks are loaded if API key limits are reached.
+
+                <div className="border-b-2 border-slate-900 pb-4 text-center space-y-1">
+                  <p className="text-[11px] font-mono font-semibold tracking-[0.16em] uppercase text-slate-500">
+                    {institution || "INSTITUTION HEADER"}
                   </p>
+                  <h2 className="text-2xl font-serif font-semibold text-slate-950">
+                    {finalSubject} Examination
+                  </h2>
+                  <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 pt-2 text-xs font-mono text-slate-700 font-medium">
+                    <span>EXAM: {examName}</span>
+                    <span>LEVEL: {finalGrade}</span>
+                    <span>FORMAT: {paperType.toUpperCase()}</span>
+                    <span>MARKS: {effectiveMarks}</span>
+                    <span>TIME: {duration}</span>
+                  </div>
                 </div>
-                <Button variant="outline" onClick={handleGenerate} className="gap-2 border-slate-800 hover:bg-slate-850">
-                  <Sparkles className="h-4 w-4 text-primary" />
-                  Quick Generate Sample
-                </Button>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="space-y-4">
-              
-              {/* Difficulty & Bloom's Analytics card */}
-              {paper.difficultyAnalysis && (
-                <Card className="border-slate-800 bg-slate-900/20 backdrop-blur no-print">
-                  <CardHeader className="py-3.5">
-                    <CardTitle className="text-xs uppercase tracking-wider text-slate-400">Paper Difficulty & Syllabus Analysis</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="grid grid-cols-3 gap-4">
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-xs font-semibold text-slate-400">
-                          <span>Easy Questions</span>
-                          <span className="text-green-400">{paper.difficultyAnalysis.easyPercentage}%</span>
-                        </div>
-                        <div className="w-full h-2 bg-slate-950 rounded-full overflow-hidden">
-                          <div className="h-full bg-green-500 rounded-full" style={{ width: `${paper.difficultyAnalysis.easyPercentage}%` }} />
-                        </div>
+
+                <div className="space-y-4">
+                  {[
+                    {
+                      sec: "Section A — Foundational & Objective",
+                      hint: `${selectedQuestionTypes.includes("MCQ") ? "MCQs / Concept Checks" : "Short Concept Questions"} · ${difficulty} Tier`,
+                    },
+                    {
+                      sec: "Section B — Applied & Analytical",
+                      hint: "Structured working & intermediate problem solving",
+                    },
+                    {
+                      sec: "Section C — Extended Problem Solving",
+                      hint: "Multi-step reasoning with Bloom's L4–L5 depth",
+                    },
+                  ].map((s, idx) => (
+                    <div key={s.sec} className="rounded-lg border border-slate-200 bg-slate-50/60 p-4 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+                        <span className="font-heading font-semibold text-slate-900">{s.sec}</span>
+                        <span className="font-mono text-slate-500">{s.hint}</span>
                       </div>
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-xs font-semibold text-slate-400">
-                          <span>Medium Questions</span>
-                          <span className="text-amber-400">{paper.difficultyAnalysis.mediumPercentage}%</span>
-                        </div>
-                        <div className="w-full h-2 bg-slate-950 rounded-full overflow-hidden">
-                          <div className="h-full bg-amber-500 rounded-full" style={{ width: `${paper.difficultyAnalysis.mediumPercentage}%` }} />
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-xs font-semibold text-slate-400">
-                          <span>Hard Questions</span>
-                          <span className="text-red-400">{paper.difficultyAnalysis.hardPercentage}%</span>
-                        </div>
-                        <div className="w-full h-2 bg-slate-950 rounded-full overflow-hidden">
-                          <div className="h-full bg-red-500 rounded-full" style={{ width: `${paper.difficultyAnalysis.hardPercentage}%` }} />
-                        </div>
+                      <div className="space-y-1.5">
+                        <div className="h-2.5 rounded bg-slate-200/80 w-11/12" />
+                        <div className="h-2.5 rounded bg-slate-200/60 w-3/4" />
+                        {idx === 0 && (
+                          <div className="grid grid-cols-2 gap-2 pt-1.5">
+                            <div className="h-2 rounded bg-slate-200/70 w-4/5" />
+                            <div className="h-2 rounded bg-slate-200/70 w-3/5" />
+                          </div>
+                        )}
                       </div>
                     </div>
-                    <Separator className="bg-slate-800" />
-                    <p className="text-xs text-slate-400 italic">
-                      💡 {paper.difficultyAnalysis.summary}
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {paper.difficultyAnalysis && (
+                <Card className="no-print">
+                  <CardHeader className="py-3 px-4 border-b border-border">
+                    <CardTitle className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                      Difficulty &amp; Balance Summary
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-4 space-y-3">
+                    <div className="grid grid-cols-3 gap-4">
+                      {[
+                        { label: "Easy", val: paper.difficultyAnalysis.easyPercentage, bar: "bg-emerald-600", text: "text-emerald-700 dark:text-emerald-300" },
+                        { label: "Medium", val: paper.difficultyAnalysis.mediumPercentage, bar: "bg-amber-600", text: "text-amber-700 dark:text-amber-300" },
+                        { label: "Hard", val: paper.difficultyAnalysis.hardPercentage, bar: "bg-rose-600", text: "text-rose-700 dark:text-rose-300" },
+                      ].map((d) => (
+                        <div key={d.label} className="space-y-1">
+                          <div className="flex justify-between text-xs font-medium">
+                            <span className="text-muted-foreground">{d.label}</span>
+                            <span className={`font-mono font-semibold tabular-nums ${d.text}`}>{d.val}%</span>
+                          </div>
+                          <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
+                            <div className={`h-full ${d.bar} rounded-full`} style={{ width: `${d.val}%` }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <Separator />
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {paper.difficultyAnalysis.summary}
                     </p>
                   </CardContent>
                 </Card>
               )}
 
-              {/* Printable Question Paper Frame */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.99 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="printable-paper bg-white text-slate-900 border border-slate-300 rounded-2xl shadow-xl p-8 md:p-12 space-y-8"
-              >
-                
-                {/* 1. Official Cover Page / Header */}
-                <div className="border-b-2 border-slate-900 pb-6 space-y-4">
+              {/* Printable A4 Question Paper */}
+              <div className="printable-paper bg-white text-slate-900 border border-border rounded-xl shadow-card p-4 sm:p-8 md:p-11 space-y-7">
+                <div className="border-b-2 border-slate-900 pb-5 space-y-4">
                   <div className="text-center space-y-1">
-                    <p className="text-xs font-black tracking-widest uppercase text-slate-500">
+                    <p className="text-[11px] font-mono font-semibold tracking-[0.18em] uppercase text-slate-600">
                       {paper.institution}
                     </p>
                     {paper.coverPage && (
-                      <p className="text-[10px] font-bold text-slate-500 font-mono">
-                        SESSION: {paper.coverPage.session.toUpperCase()} | {paper.coverPage.semesterOrTerm.toUpperCase()}
+                      <p className="text-[11px] font-mono text-slate-500">
+                        {paper.coverPage.session.toUpperCase()} · {paper.coverPage.semesterOrTerm.toUpperCase()}
                       </p>
                     )}
-                    <h2 className="text-2xl font-extrabold uppercase tracking-wide font-heading text-slate-900">
+                    <h2 className="text-2xl sm:text-3xl font-serif font-semibold tracking-tight text-slate-950 pt-1">
                       {paper.title}
                     </h2>
                   </div>
 
-                  {/* Candidate Details (Real exam pattern) */}
-                  <div className="grid grid-cols-2 gap-4 p-3 border border-slate-300 rounded-lg text-xs font-mono bg-slate-50">
-                    <div>
-                      <span className="font-bold text-slate-700">CANDIDATE ROLL NO:</span>
-                      <span className="text-slate-400 ml-1">_________________________</span>
+                  <div className="grid sm:grid-cols-2 gap-3 p-3 border border-slate-300 rounded-md text-xs font-mono bg-slate-50/70">
+                    <div className="flex items-baseline gap-2 min-w-0">
+                      <span className="font-semibold text-slate-700 shrink-0">ROLL NO:</span>
+                      <span className="inline-block flex-1 border-b border-slate-400 min-w-[80px]" />
                     </div>
-                    <div>
-                      <span className="font-bold text-slate-700">CANDIDATE NAME:</span>
-                      <span className="text-slate-400 ml-1">_________________________</span>
+                    <div className="flex items-baseline gap-2 min-w-0">
+                      <span className="font-semibold text-slate-700 shrink-0">NAME:</span>
+                      <span className="inline-block flex-1 border-b border-slate-400 min-w-[80px]" />
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between text-xs font-bold pt-2.5 text-slate-800 border-t border-slate-300">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-semibold pt-2 text-slate-800 border-t border-slate-300">
                     <span>SUBJECT: {paper.subject.toUpperCase()}</span>
                     {paper.coverPage?.examCode && <span>CODE: {paper.coverPage.examCode}</span>}
-                    <span>CLASS: {paper.grade.toUpperCase()}</span>
+                    <span>LEVEL: {paper.grade.toUpperCase()}</span>
                     <span>MAX MARKS: {paper.totalMarks}</span>
-                    <span>DURATION: {paper.duration}</span>
+                    <span>TIME: {paper.duration}</span>
                   </div>
                 </div>
 
-                {/* 2. Instructions */}
-                <div className="bg-slate-50 border border-slate-300 rounded-xl p-4 text-xs space-y-1.5 text-slate-800">
-                  <p className="font-bold uppercase tracking-wider text-slate-900">General Instructions:</p>
-                  <ol className="list-decimal list-inside space-y-1 pl-1 font-medium">
+                <div className="bg-slate-50 border border-slate-300 rounded-lg p-4 text-xs space-y-1.5 text-slate-800">
+                  <p className="font-mono font-semibold uppercase tracking-wider text-slate-900 text-[11px]">
+                    General Instructions
+                  </p>
+                  <ol className="list-decimal list-inside space-y-1 pl-1 leading-relaxed">
                     {paper.generalInstructions.map((inst, i) => (
                       <li key={i}>{inst}</li>
                     ))}
                   </ol>
                 </div>
 
-                {/* 3. Sections & Questions list */}
-                <div className="space-y-8 pt-2">
+                <div className="space-y-8 pt-1">
                   {paper.sections.map((section, idx) => (
                     <div key={idx} className="space-y-4">
-                      
-                      {/* Section Title Banner */}
-                      <div className="text-center bg-slate-100 py-2.5 border-y border-slate-400">
-                        <h3 className="font-extrabold text-sm tracking-wider font-heading text-slate-900">
+                      <div className="text-center border-y border-slate-400 bg-slate-100/80 py-2 px-3">
+                        <h3 className="font-heading font-bold text-xs tracking-[0.12em] uppercase text-slate-900">
                           {section.title}
                         </h3>
-                        <p className="text-xs italic text-slate-600 font-semibold">{section.instructions}</p>
+                        <p className="text-xs italic text-slate-600 mt-0.5">{section.instructions}</p>
                       </div>
 
-                      {/* Questions list */}
                       <div className="space-y-5">
                         {section.questions.map((q) => (
                           <div key={q.id} className="space-y-2 text-sm leading-relaxed">
                             <div className="flex justify-between items-start gap-4">
-                              <div className="flex gap-2">
-                                <span className="font-bold text-slate-900">{q.number}.</span>
-                                <span className="whitespace-pre-line text-slate-900 font-medium">
+                              <div className="flex gap-2.5">
+                                <span className="font-mono font-semibold text-slate-900 shrink-0">
+                                  {q.number}.
+                                </span>
+                                <span className="whitespace-pre-line text-slate-900">
                                   {q.text}
                                 </span>
                               </div>
-                              <span className="font-bold text-slate-900 whitespace-nowrap">
+                              <span className="font-mono text-xs font-semibold text-slate-800 whitespace-nowrap tabular-nums pt-0.5">
                                 [{q.marks} {q.marks === 1 ? "Mark" : "Marks"}]
                               </span>
                             </div>
 
-                            {/* MCQ Choices grid */}
                             {q.options && q.options.length > 0 && (
-                              <div className="grid grid-cols-2 gap-2 pl-6 pt-1 text-xs">
+                              <div className="grid sm:grid-cols-2 gap-2 pl-7 pt-1 text-xs text-slate-800">
                                 {q.options.map((opt, oi) => (
-                                  <div key={oi} className="text-slate-800 font-mono font-medium">
+                                  <div key={oi} className="font-mono">
                                     {opt}
                                   </div>
                                 ))}
                               </div>
                             )}
 
-                            {/* Bloom's Taxonomy Indicator & Answer keys */}
-                            <div className="flex flex-wrap items-center gap-2 pl-6 pt-1 no-print">
-                              {q.bloomsTaxonomy && (
-                                <Badge variant="outline" className="text-[10px] font-semibold border-slate-300 text-slate-500 py-0.5 bg-slate-50">
-                                  Bloom: {q.bloomsTaxonomy} ({q.bloomsLevel || "L1"})
-                                </Badge>
-                              )}
-                            </div>
+                            {q.bloomsTaxonomy && (
+                              <div className="pl-7 pt-0.5 no-print">
+                                <span className="inline-flex items-center rounded border border-slate-300 bg-slate-50 px-2 py-0.5 text-[10px] font-mono text-slate-600">
+                                  Bloom&apos;s: {q.bloomsTaxonomy} ({q.bloomsLevel || "L1"})
+                                </span>
+                              </div>
+                            )}
 
-                            {/* Answer key overlay */}
                             {showAnswerKey && q.answerKey && (
-                              <AnimatePresence>
-                                <motion.div
-                                  initial={{ opacity: 0, height: 0 }}
-                                  animate={{ opacity: 1, height: "auto" }}
-                                  className="ml-6 mt-2 p-3.5 rounded-lg bg-green-50 border border-green-300 text-xs space-y-1 text-green-950 no-print"
-                                >
-                                  <p className="font-bold text-green-800 flex items-center gap-1">
-                                    <CheckCircle2 className="h-3.5 w-3.5 text-green-600" /> Answer Key & Steps Criteria:
-                                  </p>
-                                  <p className="font-mono whitespace-pre-line leading-relaxed">{q.answerKey}</p>
-                                  {q.explanation && (
-                                    <p className="text-green-700 italic pt-1">Pedagogical Note: {q.explanation}</p>
-                                  )}
-                                </motion.div>
-                              </AnimatePresence>
+                              <div className="ml-0 sm:ml-7 mt-2 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs space-y-1 text-emerald-950 no-print">
+                                <p className="font-semibold text-emerald-800 flex items-center gap-1.5">
+                                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                                  Answer Key &amp; Rubric
+                                </p>
+                                <p className="font-mono whitespace-pre-line leading-relaxed">{q.answerKey}</p>
+                                {q.explanation && (
+                                  <p className="text-emerald-800/80 italic pt-0.5">{q.explanation}</p>
+                                )}
+                              </div>
                             )}
                           </div>
                         ))}
@@ -1035,11 +1118,10 @@ DURATION: ${paper.duration.toUpperCase()} | MAX MARKS: ${paper.totalMarks}
                   ))}
                 </div>
 
-                {/* Cover Page Footer */}
-                <div className="text-center pt-8 border-t border-slate-350 text-xs text-slate-500 tracking-widest font-mono">
-                  *** END OF QUESTION PAPER ***
+                <div className="text-center pt-6 border-t border-slate-300 text-[11px] text-slate-500 tracking-[0.2em] font-mono">
+                  END OF QUESTION PAPER
                 </div>
-              </motion.div>
+              </div>
             </div>
           )}
         </div>

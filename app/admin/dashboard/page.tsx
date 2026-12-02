@@ -8,11 +8,9 @@ import {
   Database,
   Cpu,
   RefreshCw,
-  TrendingUp,
   AlertTriangle,
   CheckCircle2,
-  XCircle,
-  FileText
+  XCircle
 } from "lucide-react";
 import {
   AreaChart,
@@ -133,7 +131,7 @@ export default function AdminDashboardHome() {
 
   // Status helper
   const getStatusIcon = (status: string) => {
-    if (status === "ACTIVE" || status === "CONNECTED" || status === "SUCCESS" || status === "ACTIVE") {
+    if (status === "ACTIVE" || status === "CONNECTED" || status === "SUCCESS") {
       return <CheckCircle2 className="h-4.5 w-4.5 text-emerald-400" />;
     }
     if (status === "WARNING" || status === "MISSING_KEY") {
@@ -157,14 +155,6 @@ export default function AdminDashboardHome() {
     if (status === "ACTIVE" || status === "CONNECTED") return "text-emerald-400 bg-emerald-950/30 border-emerald-900/30";
     if (status === "MISSING_KEY" || status === "WARNING") return "text-amber-400 bg-amber-950/30 border-amber-900/30";
     return "text-red-400 bg-red-950/30 border-red-900/30";
-  };
-
-  // Convert seconds to readable uptime
-  const formatUptime = (seconds: number) => {
-    const d = Math.floor(seconds / (3600 * 24));
-    const h = Math.floor((seconds % (3600 * 24)) / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    return `${d}d ${h}h ${m}m`;
   };
 
   return (

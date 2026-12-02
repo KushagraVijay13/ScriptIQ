@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 
 // Demo analytics data - in production, fetch from database
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const userId = searchParams.get("userId") || "demo";
-  const period = searchParams.get("period") || "6months";
+export async function GET() {
 
   const analyticsData = {
     totalEvaluations: 24,

@@ -2,13 +2,9 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  TrendingUp,
   Award,
   Users,
-  Activity,
-  Calendar,
   Layers,
-  ChevronDown,
   BarChart,
   RefreshCw
 } from "lucide-react";

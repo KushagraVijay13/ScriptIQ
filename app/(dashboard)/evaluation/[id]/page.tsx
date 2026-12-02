@@ -43,11 +43,10 @@ import {
   Target,
   Award,
   Key,
-  Brain,
   Loader2,
 } from "lucide-react";
 import { downloadEvaluationAnswerKey } from "@/lib/answer-key-exporter";
-import { useEvaluationStore } from "@/lib/evaluation-store";
+import { useEvaluationStore, computeGrade } from "@/lib/evaluation-store";
 
 const CustomBarTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
@@ -64,7 +63,6 @@ const CustomBarTooltip = ({ active, payload, label }: any) => {
 export default function EvaluationPage({ params }: { params: { id: string } }) {
   const [evaluation, setEvaluation] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   // Chatbot states
   const [chatOpen, setChatOpen] = useState(false);
@@ -112,6 +110,7 @@ export default function EvaluationPage({ params }: { params: { id: string } }) {
               totalMarks: cached.totalMarks,
               obtainedMarks: cached.obtainedMarks,
               percentage: cached.percentage,
+              grade: cached.gradeLetter,
               accuracy: cached.percentage,
               correctCount: 3,
               incorrectCount: 1,
@@ -174,7 +173,7 @@ export default function EvaluationPage({ params }: { params: { id: string } }) {
   const totalMarks = evaluation?.totalMarks || res.totalMarks || 100;
   const obtainedMarks = evaluation?.obtainedMarks || res.obtainedMarks || 0;
   const percentage = evaluation?.percentage || res.percentage || 0;
-  const grade = res.grade || "A";
+  const grade = res.grade || computeGrade(percentage);
 
   const subjectData = res.subjectMarks?.map((s: any) => ({
     subject: s.topic,
@@ -439,7 +438,7 @@ export default function EvaluationPage({ params }: { params: { id: string } }) {
 
       {/* Main Tabs */}
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="mb-4">
+        <TabsList className="mb-4 w-full sm:w-auto flex-wrap h-auto">
           <TabsTrigger value="overview" id="tab-overview">Overview</TabsTrigger>
           <TabsTrigger value="breakdown" id="tab-breakdown">Question Breakdown</TabsTrigger>
           <TabsTrigger value="feedback" id="tab-feedback">AI Suggestions & Feedback</TabsTrigger>
@@ -589,7 +588,7 @@ export default function EvaluationPage({ params }: { params: { id: string } }) {
                         <div className="flex items-center gap-3">
                           <span className="text-muted-foreground">{s.marks}/{s.total}</span>
                           <Badge
-                            variant={s.marks >= 85 ? "success" : s.marks >= 70 ? "info" : "warning"}
+                            variant={s.percentage >= 85 ? "success" : s.percentage >= 70 ? "info" : "warning"}
                             className="text-xs"
                           >
                             {s.grade}
@@ -598,7 +597,7 @@ export default function EvaluationPage({ params }: { params: { id: string } }) {
                       </div>
                       <Progress
                         value={s.percentage}
-                        variant={s.marks >= 85 ? "success" : s.marks >= 70 ? "default" : "warning"}
+                        variant={s.percentage >= 85 ? "success" : s.percentage >= 70 ? "default" : "warning"}
                       />
                     </div>
                   ))}
@@ -645,7 +644,7 @@ export default function EvaluationPage({ params }: { params: { id: string } }) {
                           <span className="text-muted-foreground text-sm">— {q.topic}</span>
                         </div>
                         <Progress
-                          value={(q.obtainedMarks / q.totalMarks) * 100}
+                          value={q.totalMarks > 0 ? (q.obtainedMarks / q.totalMarks) * 100 : 0}
                           variant={
                             q.obtainedMarks === q.totalMarks
                               ? "success"
@@ -661,7 +660,7 @@ export default function EvaluationPage({ params }: { params: { id: string } }) {
                       </span>
                     </div>
                     {q.feedback && (
-                      <p className="text-xs text-muted-foreground pl-12 border-l border-border/60 py-1 ml-4 mt-1 leading-relaxed italic">
+                      <p className="text-xs text-muted-foreground pl-3 sm:pl-12 border-l border-border/60 py-1 ml-1 sm:ml-4 mt-1 leading-relaxed italic">
                         {q.feedback}
                       </p>
                     )}
@@ -836,7 +835,7 @@ export default function EvaluationPage({ params }: { params: { id: string } }) {
       </Tabs>
 
       {/* Floating Gemini Assistant Chatbot */}
-      <div className="fixed bottom-6 right-6 z-50">
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50">
         {/* Toggle Button */}
         <Button
           onClick={() => setChatOpen(!chatOpen)}
@@ -852,7 +851,7 @@ export default function EvaluationPage({ params }: { params: { id: string } }) {
 
         {/* Chat Window */}
         {chatOpen && (
-          <div className="absolute bottom-16 right-0 w-96 h-[500px] bg-card border border-border shadow-2xl rounded-2xl flex flex-col overflow-hidden transition-all duration-300 transform scale-100 origin-bottom-right">
+          <div className="absolute bottom-16 right-0 w-[calc(100vw-2rem)] sm:w-96 h-[min(72vh,500px)] bg-card border border-border shadow-2xl rounded-2xl flex flex-col overflow-hidden transition-all duration-300 transform scale-100 origin-bottom-right">
             {/* Header */}
             <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-4 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">

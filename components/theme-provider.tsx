@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 
-type Theme = "dark" | "light" | "system" | "rose" | "ocean" | "midnight" | "emerald";
+type Theme = "dark" | "light" | "system";
 
 type ThemeProviderProps = {
   children: React.ReactNode;
@@ -17,7 +17,7 @@ type ThemeProviderState = {
 };
 
 const initialState: ThemeProviderState = {
-  theme: "system",
+  theme: "light",
   setTheme: () => null,
   resolvedTheme: "light",
 };
@@ -27,14 +27,16 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 export function ThemeProvider({
   children,
   defaultTheme = "light",
-  storageKey = "scriptiq-theme",
+  storageKey = "scriptiq-theme-v2",
   ...props
 }: ThemeProviderProps) {
   const [theme, setTheme] = useState<Theme>(defaultTheme);
   const [resolvedTheme, setResolvedTheme] = useState<string>("light");
 
   useEffect(() => {
-    const savedTheme = (localStorage.getItem(storageKey) as Theme) || defaultTheme;
+    const raw = localStorage.getItem(storageKey);
+    const savedTheme: Theme =
+      raw === "light" || raw === "dark" || raw === "system" ? raw : defaultTheme;
     setTheme(savedTheme);
   }, [defaultTheme, storageKey]);
 

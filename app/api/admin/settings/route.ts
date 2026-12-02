@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { invalidateGeminiKeyCache } from "@/lib/gemini";
 import bcrypt from "bcryptjs";
+
+export const dynamic = "force-dynamic";
 
 // GET: Retrieve all system settings
 export async function GET(req: NextRequest) {
@@ -75,6 +78,8 @@ export async function POST(req: NextRequest) {
         );
       }
     }
+
+    invalidateGeminiKeyCache();
 
     // Log setting change event
     await query(

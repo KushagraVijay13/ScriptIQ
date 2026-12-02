@@ -120,14 +120,18 @@ export function computeDashboardStats(evaluations: EvaluationRecord[]) {
   return { totalEvaluations: total, averageScore: avgScore, bestScore, subjectProgress };
 }
 
-/** Build a 7-month performance trend from evaluations */
+/** Build a chronological monthly performance trend from evaluations */
 export function buildPerformanceTrend(
   evaluations: EvaluationRecord[]
 ): { month: string; score: number }[] {
   const months: Record<string, number[]> = {};
   const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-  evaluations.forEach((e) => {
+  const sorted = [...evaluations].sort(
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+  );
+
+  sorted.forEach((e) => {
     const d = new Date(e.createdAt);
     const key = monthNames[d.getMonth()];
     if (!months[key]) months[key] = [];

@@ -51,7 +51,7 @@ export default function UserManagementPage() {
   const [sortBy, setSortBy] = useState("createdAt");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const limit = 10;
   const [totalPages, setTotalPages] = useState(1);
   const [totalRecords, setTotalRecords] = useState(0);
 
@@ -160,30 +160,32 @@ export default function UserManagementPage() {
 
   // Export filtered users to CSV/Excel
   const handleExportCSV = () => {
-    let csvContent = "data:text/csv;charset=utf-8,";
-    csvContent += "ID,Name,Email,Role,Status,Registration Date,Evaluations Count,Avg Score\n";
-    
-    users.forEach(u => {
+    let csvContent = "ID,Name,Email,Role,Status,Registration Date,Evaluations Count,Avg Score\n";
+
+    users.forEach((u) => {
+      const safeName = `"${(u.name || "").replace(/"/g, '""')}"`;
       const row = [
         u.id,
-        `"${u.name}"`,
+        safeName,
         u.email,
         u.role,
         u.status,
         new Date(u.createdAt).toLocaleDateString(),
         u.totalEvaluations,
-        u.averageScore
+        u.averageScore,
       ].join(",");
       csvContent += row + "\n";
     });
 
-    const encodedUri = encodeURI(csvContent);
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", "scriptiq_users_report.csv");
+    link.href = url;
+    link.download = "scriptiq_users_report.csv";
     document.body.appendChild(link);
     link.click();
     link.remove();
+    URL.revokeObjectURL(url);
   };
 
   // Export users to PDF using jsPDF and jspdf-autotable
@@ -610,11 +612,11 @@ export default function UserManagementPage() {
                           <span className="text-sm font-extrabold text-slate-200">{userDetail.subscription.plan} PLAN</span>
                         </div>
                         <p className="text-[10px] text-slate-400">
-                          Used: <b className="text-slate-300">{userDetail.subscription.usedCredits}</b> / {userDetail.subscription.credits || 10} evaluations
+                          Used: <b className="text-slate-300">{userDetail.subscription.usedCredits}</b> / {(userDetail.subscription.credits ?? 0) + (userDetail.subscription.usedCredits ?? 0)} evaluations
                         </p>
                       </div>
                       <div className="text-right leading-none">
-                        <span className="text-xs font-bold text-teal-400">{userDetail.subscription.credits - userDetail.subscription.usedCredits}</span>
+                        <span className="text-xs font-bold text-teal-400">{Math.max(0, userDetail.subscription.credits ?? 0)}</span>
                         <span className="text-[9px] text-slate-500 block mt-1">Available Credits</span>
                       </div>
                     </div>
@@ -734,33 +736,35 @@ export default function UserManagementPage() {
             </div>
             
             {/* Dossier Footer Actions */}
-            <div className="p-4 border-t border-slate-800 bg-slate-950/40 flex justify-between gap-3">
-              <button
-                onClick={() => executeAction("force-logout", userDetail.user.id)}
-                className="flex items-center justify-center gap-1.5 py-2 px-4 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-xs font-semibold text-red-400 rounded-xl transition-all"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Force Logout
-              </button>
-              
-              {userDetail?.user.status === "ACTIVE" ? (
+            {userDetail && (
+              <div className="p-4 border-t border-slate-800 bg-slate-950/40 flex justify-between gap-3">
                 <button
-                  onClick={() => executeAction("disable", userDetail.user.id)}
-                  className="flex items-center justify-center gap-1.5 py-2 px-4 bg-amber-950/20 hover:bg-amber-950/40 border border-amber-900/30 text-xs font-semibold text-amber-400 rounded-xl transition-all"
+                  onClick={() => executeAction("force-logout", userDetail.user.id)}
+                  className="flex items-center justify-center gap-1.5 py-2 px-4 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-xs font-semibold text-red-400 rounded-xl transition-all"
                 >
-                  <UserX className="h-3.5 w-3.5" />
-                  Suspend User
+                  <LogOut className="h-3.5 w-3.5" />
+                  Force Logout
                 </button>
-              ) : (
-                <button
-                  onClick={() => executeAction("enable", userDetail.user.id)}
-                  className="flex items-center justify-center gap-1.5 py-2 px-4 bg-emerald-950/20 hover:bg-emerald-950/40 border border-emerald-900/30 text-xs font-semibold text-emerald-400 rounded-xl transition-all"
-                >
-                  <UserCheck className="h-3.5 w-3.5" />
-                  Activate User
-                </button>
-              )}
-            </div>
+                
+                {userDetail.user.status === "ACTIVE" ? (
+                  <button
+                    onClick={() => executeAction("disable", userDetail.user.id)}
+                    className="flex items-center justify-center gap-1.5 py-2 px-4 bg-amber-950/20 hover:bg-amber-950/40 border border-amber-900/30 text-xs font-semibold text-amber-400 rounded-xl transition-all"
+                  >
+                    <UserX className="h-3.5 w-3.5" />
+                    Suspend User
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => executeAction("enable", userDetail.user.id)}
+                    className="flex items-center justify-center gap-1.5 py-2 px-4 bg-emerald-950/20 hover:bg-emerald-950/40 border border-emerald-900/30 text-xs font-semibold text-emerald-400 rounded-xl transition-all"
+                  >
+                    <UserCheck className="h-3.5 w-3.5" />
+                    Activate User
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

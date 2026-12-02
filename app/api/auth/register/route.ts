@@ -1,15 +1,40 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { query } from "@/lib/db";
+import { validateEmail } from "@/lib/email-validator";
 import { randomUUID } from "crypto";
+
+const ALLOWED_SIGNUP_ROLES = new Set(["STUDENT", "TEACHER", "INSTITUTION"]);
 
 export async function POST(req: Request) {
   try {
     const { name, email, password, role } = await req.json();
 
-    if (!name || !email || !password) {
+    const trimmedName = typeof name === "string" ? name.trim() : "";
+    const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    const rawPassword = typeof password === "string" ? password : "";
+
+    if (!trimmedName || !normalizedEmail || !rawPassword) {
       return NextResponse.json(
         { message: "Missing required fields" },
+        { status: 400 }
+      );
+    }
+
+    const emailCheck = validateEmail(normalizedEmail);
+    if (!emailCheck.isValid) {
+      return NextResponse.json(
+        { message: emailCheck.error || "Invalid email address" },
+        { status: 400 }
+      );
+    }
+
+    if (!/^(?=.*[A-Z])(?=.*\d).{8,}$/.test(rawPassword)) {
+      return NextResponse.json(
+        {
+          message:
+            "Password must be at least 8 characters and include at least one uppercase letter and one number",
+        },
         { status: 400 }
       );
     }
@@ -17,7 +42,7 @@ export async function POST(req: Request) {
     // Check if user already exists
     const users = await query<any[]>(
       "SELECT id FROM User WHERE email = ?",
-      [email]
+      [normalizedEmail]
     );
 
     if (users && users.length > 0) {
@@ -28,13 +53,17 @@ export async function POST(req: Request) {
     }
 
     // Hash the password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(rawPassword, 10);
     const userId = randomUUID();
+    const safeRole =
+      typeof role === "string" && ALLOWED_SIGNUP_ROLES.has(role.toUpperCase())
+        ? role.toUpperCase()
+        : "STUDENT";
 
     // Create the user in the database
     await query(
       "INSERT INTO User (id, name, email, password, role) VALUES (?, ?, ?, ?, ?)",
-      [userId, name, email, hashedPassword, role || "STUDENT"]
+      [userId, trimmedName, normalizedEmail, hashedPassword, safeRole]
     );
 
     return NextResponse.json(

@@ -14,7 +14,7 @@ import { signIn, getSession } from "next-auth/react";
 
 function GoogleIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 24 24" className="h-4 w-4" xmlns="http://www.w3.org/2000/svg">
       <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
       <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
       <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
@@ -23,7 +23,6 @@ function GoogleIcon() {
   );
 }
 
-// Inner component — uses useSearchParams, must be inside Suspense
 function LoginContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -57,12 +56,6 @@ function LoginContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-    if (!emailRegex.test(email)) {
-      setEmailError("Please enter a valid email address (e.g. name@example.com).");
-      return;
-    }
 
     const valRes = validateGmail(email);
     if (!valRes.isValid) {
@@ -111,36 +104,42 @@ function LoginContent() {
     window.location.href = "/dashboard";
   };
 
-  const handleGoogleSuccess = (_gmail: string, _name: string) => {
+  const handleGoogleSuccess = (gmail: string, name: string) => {
+    setSessionUser(name, gmail, "STUDENT");
     window.location.href = "/dashboard";
   };
 
   return (
-    <div className="animate-scale-in">
-      <div className="mb-8 flex justify-between items-start">
+    <div className="animate-fade-in">
+      <div className="mb-7 flex justify-between items-start gap-4">
         <div>
-          <h1 className="text-3xl font-bold font-heading mb-2">Welcome back</h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm">Sign in to continue your evaluation journey</p>
+          <h1 className="text-2xl sm:text-3xl font-bold font-heading tracking-tight mb-1.5">
+            Sign in to ScriptIQ
+          </h1>
+          <p className="text-muted-foreground text-sm">
+            Access your evaluation workspace and paper studio.
+          </p>
         </div>
-        <Link 
-          href="/admin" 
+        <Link
+          href="/admin"
           title="Admin Control Center"
-          className="p-2 rounded-xl border border-border bg-slate-50 hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-850 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-all shrink-0 mt-1 shadow-sm"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-accent text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
         >
-          <Shield className="h-4 w-4 text-blue-500 animate-pulse" />
+          <Shield className="h-3.5 w-3.5 text-primary" />
+          <span>Admin</span>
         </Link>
       </div>
 
       {justRegistered && (
-        <div className="flex items-center gap-2 p-3 mb-4 rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 text-sm text-green-700 dark:text-green-400">
-          <CheckCircle className="h-4 w-4 flex-shrink-0" />
-          <span>Account created! Please sign in with your email and password.</span>
+        <div className="flex items-center gap-2.5 p-3 mb-5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+          <CheckCircle className="h-4 w-4 shrink-0" />
+          <span>Account created successfully. Sign in with your email and password.</span>
         </div>
       )}
 
       <Button
         variant="outline"
-        className="w-full gap-3 h-12 mb-6 hover:bg-slate-50 dark:hover:bg-slate-900 transition-all border-border"
+        className="w-full gap-2.5 h-11 mb-5"
         type="button"
         onClick={() => setGoogleModalOpen(true)}
         disabled={loading}
@@ -155,12 +154,14 @@ function LoginContent() {
         onSuccess={handleGoogleSuccess}
       />
 
-      <div className="relative mb-6">
+      <div className="relative mb-5">
         <div className="absolute inset-0 flex items-center">
           <div className="w-full border-t border-border" />
         </div>
-        <div className="relative flex justify-center text-xs text-muted-foreground bg-background px-3">
-          or sign in with email
+        <div className="relative flex justify-center text-xs text-muted-foreground">
+          <span className="bg-card px-3 font-mono uppercase tracking-wider text-[11px]">
+            or with email
+          </span>
         </div>
       </div>
 
@@ -173,27 +174,27 @@ function LoginContent() {
               id="login-email"
               type="email"
               placeholder="you@gmail.com"
-              className={`pl-10 ${emailError ? "border-red-500 focus-visible:ring-red-500" : email && !emailError ? "border-green-500 focus-visible:ring-green-500" : ""}`}
+              className={`pl-10 ${emailError ? "border-destructive focus-visible:ring-destructive/30" : email && !emailError ? "border-emerald-500/60" : ""}`}
               value={email}
               onChange={(e) => handleEmailChange(e.target.value)}
               required
             />
             {email && !emailError && (
-              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
             )}
           </div>
           {emailError && (
-            <div className="p-2 rounded bg-red-50 dark:bg-red-950/30 border border-red-200 text-xs text-red-600 flex items-start gap-1.5 mt-1">
-              <AlertCircle className="h-3.5 w-3.5 text-red-500 flex-shrink-0 mt-0.5" />
+            <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-xs text-destructive flex items-start gap-2 mt-1">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
               <div>
                 <span>{emailError}</span>
                 {emailSuggestion && (
                   <button
                     type="button"
                     onClick={() => handleEmailChange(emailSuggestion)}
-                    className="ml-1 font-bold underline hover:text-red-700 block"
+                    className="mt-1 font-semibold underline block"
                   >
-                    Click to fix: {emailSuggestion}
+                    Use {emailSuggestion}
                   </button>
                 )}
               </div>
@@ -214,9 +215,12 @@ function LoginContent() {
               id="login-password"
               type={showPassword ? "text" : "password"}
               placeholder="••••••••"
-              className={`pl-10 pr-10 ${passwordError ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+              className={`pl-10 pr-10 ${passwordError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
               value={password}
-              onChange={(e) => { setPassword(e.target.value); if (passwordError) setPasswordError(null); }}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (passwordError) setPasswordError(null);
+              }}
               required
             />
             <button
@@ -228,23 +232,24 @@ function LoginContent() {
             </button>
           </div>
           {passwordError && (
-            <div className="flex items-center gap-1.5 mt-2 text-sm text-red-500 animate-in fade-in slide-in-from-top-1">
-              <AlertCircle className="h-4 w-4" />
+            <div className="flex items-start gap-2 mt-1.5 text-xs text-destructive">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
               <span>{passwordError}</span>
             </div>
           )}
         </div>
 
-        <Button
-          type="submit"
-          variant="gradient"
-          className="w-full h-12 btn-glow"
-          disabled={loading || !!emailError}
-        >
+        <Button type="submit" className="w-full h-11" disabled={loading || !!emailError}>
           {loading ? (
-            <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Signing in...</>
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Signing in...
+            </>
           ) : (
-            <>Sign In<ArrowRight className="ml-2 h-4 w-4" /></>
+            <>
+              Sign in
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </>
           )}
         </Button>
       </form>
@@ -252,17 +257,16 @@ function LoginContent() {
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}
         <Link href="/signup" className="text-primary font-medium hover:underline">
-          Sign up free
+          Create a free account
         </Link>
       </p>
     </div>
   );
 }
 
-// Page export wraps content in Suspense — required for useSearchParams() in Next.js 14
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="animate-pulse h-96 bg-muted rounded-xl" />}>
+    <Suspense fallback={<div className="h-96 bg-muted/60 rounded-xl animate-pulse" />}>
       <LoginContent />
     </Suspense>
   );

@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  Database,
   Server,
   Terminal,
   Download,
@@ -13,7 +12,6 @@ import {
   CheckCircle2,
   Table as TableIcon
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 interface DatabaseInfo {
   dbName: string;

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Sparkles, Globe, ExternalLink, Share2, Mail } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 
 const footerLinks = {
   Product: [
@@ -12,7 +12,7 @@ const footerLinks = {
     { label: "Help Center", href: "/help" },
     { label: "Contact Us", href: "/contact" },
     { label: "API Docs", href: "/docs" },
-    { label: "Status", href: "/status" },
+    { label: "System Status", href: "/status" },
   ],
   Legal: [
     { label: "Privacy Policy", href: "/privacy" },
@@ -23,48 +23,27 @@ const footerLinks = {
 
 export function Footer() {
   return (
-    <footer className="bg-slate-900 text-slate-400">
-      <div className="container mx-auto px-4 py-16">
-        {/* Top section */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-8 mb-12">
-          {/* Brand */}
-          <div className="lg:col-span-2">
-            <Link href="/" className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-blue to-brand-teal flex items-center justify-center">
-                <Sparkles className="h-4 w-4 text-white" />
-              </div>
-              <span className="font-heading font-bold text-xl text-white">
-                ScriptIQ
-              </span>
-            </Link>
-            <p className="text-sm leading-relaxed mb-6 max-w-xs">
-              AI-powered exam answer evaluation platform. Upload, evaluate, and improve.
-              Trusted by 50,000+ students across India.
+    <footer className="bg-card border-t border-border text-muted-foreground">
+      <div className="container mx-auto px-4 py-14">
+        <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
+          <div className="lg:col-span-2 space-y-4">
+            <BrandLogo href="/" subtitle="Assessment Studio" />
+            <p className="text-sm leading-relaxed max-w-xs">
+              Structured answer-sheet evaluation, print-ready exam authoring, and mastery analytics built for students and educators.
             </p>
-            {/* Social */}
-            <div className="flex gap-3">
-              {[Globe, Share2, ExternalLink, Mail].map((Icon, i) => (
-                <a
-                  key={i}
-                  href="#"
-                  className="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center hover:bg-slate-700 hover:text-white transition-colors"
-                >
-                  <Icon className="h-4 w-4" />
-                </a>
-              ))}
-            </div>
           </div>
 
-          {/* Links */}
           {Object.entries(footerLinks).map(([category, links]) => (
             <div key={category}>
-              <h4 className="text-white font-semibold mb-4">{category}</h4>
-              <ul className="space-y-3">
+              <h4 className="text-xs font-mono uppercase tracking-wider text-foreground font-semibold mb-4">
+                {category}
+              </h4>
+              <ul className="space-y-2.5">
                 {links.map((link) => (
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-sm hover:text-white transition-colors"
+                      className="text-sm hover:text-foreground transition-colors"
                     >
                       {link.label}
                     </Link>
@@ -75,13 +54,10 @@ export function Footer() {
           ))}
         </div>
 
-        {/* Bottom */}
-        <div className="border-t border-slate-800 pt-8 flex flex-wrap items-center justify-between gap-4">
-          <p className="text-sm">
-            © {new Date().getFullYear()} ScriptIQ. All rights reserved.
-          </p>
-          <p className="text-sm">
-            Built by Aman Sharma
+        <div className="border-t border-border pt-6 flex flex-wrap items-center justify-between gap-4 text-xs">
+          <p>© {new Date().getFullYear()} ScriptIQ. All rights reserved.</p>
+          <p className="font-mono text-muted-foreground/80">
+            Academic Assessment &amp; Examination Platform
           </p>
         </div>
       </div>

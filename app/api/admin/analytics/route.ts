@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   try {
     // 1. Daily Registrations (last 30 days)
@@ -57,7 +59,7 @@ export async function GET(req: NextRequest) {
       `SELECT u.name, u.email, COUNT(e.id) as count 
        FROM User u
        JOIN Evaluation e ON u.id = e.userId
-       GROUP BY u.id
+       GROUP BY u.id, u.name, u.email
        ORDER BY count DESC
        LIMIT 5`
     );
@@ -77,7 +79,7 @@ export async function GET(req: NextRequest) {
        FROM User u
        JOIN Evaluation e ON u.id = e.userId
        WHERE e.status = 'COMPLETED'
-       GROUP BY u.id
+       GROUP BY u.id, u.name, u.email
        ORDER BY avgScore DESC
        LIMIT 5`
     );

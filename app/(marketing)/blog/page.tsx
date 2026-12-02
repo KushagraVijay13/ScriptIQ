@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { CTABanner } from "@/components/marketing/CTABanner";
@@ -75,7 +74,7 @@ const posts = [
 
 export default function BlogPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen text-foreground">
       <Navbar />
       <main className="pt-28 pb-20 px-4">
         <div className="container mx-auto max-w-5xl">

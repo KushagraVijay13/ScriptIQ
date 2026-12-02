@@ -9,10 +9,11 @@ import { Eye, EyeOff, Mail, Lock, User, ArrowRight, Loader2, Check, AlertCircle,
 import { useUserStore } from "@/lib/user-store";
 import { validateGmail } from "@/lib/email-validator";
 import { GoogleAuthModal } from "@/components/auth/GoogleAuthModal";
+import { cn } from "@/lib/utils";
 
 function GoogleIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 24 24" className="h-4 w-4" xmlns="http://www.w3.org/2000/svg">
       <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
       <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
       <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
@@ -36,10 +37,11 @@ export default function SignupPage() {
   const [role, setRole] = useState("STUDENT");
 
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [emailSuggestion, setEmailSuggestion] = useState<string | undefined>(undefined);
   const [googleModalOpen, setGoogleModalOpen] = useState(false);
 
-  const signup = useUserStore((state) => state.signup);
+  const setSessionUser = useUserStore((state) => state.setSessionUser);
 
   const handleEmailChange = (val: string) => {
     setEmail(val);
@@ -67,14 +69,18 @@ export default function SignupPage() {
       return;
     }
 
+    if (!/^(?=.*[A-Z])(?=.*\d).{8,}$/.test(password)) {
+      setPasswordError("Password must be at least 8 characters, containing at least one uppercase letter and one number.");
+      return;
+    }
+
+    setPasswordError(null);
     setLoading(true);
-    
+
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password, role }),
       });
 
@@ -83,7 +89,6 @@ export default function SignupPage() {
         throw new Error(errorData.message || "Something went wrong");
       }
 
-      // Success
       window.location.href = "/login?registered=true";
     } catch (error: any) {
       setEmailError(error.message);
@@ -93,24 +98,24 @@ export default function SignupPage() {
   };
 
   const handleGoogleSuccess = (gmail: string, userFullName: string) => {
-    // In a real app, this would use NextAuth Google provider
-    // For now, we will leave the google login stub if you want to implement it later
+    setSessionUser(userFullName, gmail, role || "STUDENT");
     window.location.href = "/dashboard";
   };
 
   return (
-    <div className="animate-scale-in">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold font-heading mb-2">Create your account</h1>
-        <p className="text-muted-foreground">
-          Start with 10 free AI evaluations. No credit card required.
+    <div className="animate-fade-in">
+      <div className="mb-7">
+        <h1 className="text-2xl sm:text-3xl font-bold font-heading tracking-tight mb-1.5">
+          Create your account
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Start with 10 free evaluations per month. No credit card required.
         </p>
       </div>
 
-      {/* Google OAuth Button */}
       <Button
         variant="outline"
-        className="w-full gap-3 h-12 mb-6 hover:bg-slate-50 dark:hover:bg-slate-900 transition-all border-border"
+        className="w-full gap-2.5 h-11 mb-5"
         type="button"
         onClick={() => setGoogleModalOpen(true)}
         disabled={loading}
@@ -119,37 +124,36 @@ export default function SignupPage() {
         Continue with Google
       </Button>
 
-      {/* Google Auth Modal */}
       <GoogleAuthModal
         isOpen={googleModalOpen}
         onClose={() => setGoogleModalOpen(false)}
         onSuccess={handleGoogleSuccess}
       />
 
-      {/* Divider */}
-      <div className="relative mb-6">
+      <div className="relative mb-5">
         <div className="absolute inset-0 flex items-center">
           <div className="w-full border-t border-border" />
         </div>
-        <div className="relative flex justify-center text-xs text-muted-foreground bg-background px-3">
-          or create with email
+        <div className="relative flex justify-center text-xs text-muted-foreground">
+          <span className="bg-card px-3 font-mono uppercase tracking-wider text-[11px]">
+            or create with email
+          </span>
         </div>
       </div>
 
-      {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Role selection */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 rounded-lg border border-border bg-secondary/50 p-1">
           {["STUDENT", "TEACHER"].map((r) => (
             <button
               key={r}
               type="button"
               onClick={() => setRole(r)}
-              className={`py-2.5 px-4 rounded-lg border-2 text-sm font-medium transition-all ${
+              className={cn(
+                "py-2 px-3 rounded-md text-xs font-semibold transition-colors",
                 role === r
-                  ? "border-primary bg-primary/5 text-primary"
-                  : "border-border hover:border-primary/50"
-              }`}
+                  ? "bg-card text-foreground shadow-xs border border-border"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
             >
               {r.charAt(0) + r.slice(1).toLowerCase()}
             </button>
@@ -180,33 +184,27 @@ export default function SignupPage() {
               id="signup-email"
               type="email"
               placeholder="you@gmail.com"
-              className={`pl-10 ${
-                emailError
-                  ? "border-red-500 focus-visible:ring-red-500"
-                  : email && !emailError
-                  ? "border-green-500 focus-visible:ring-green-500"
-                  : ""
-              }`}
+              className={`pl-10 ${emailError ? "border-destructive" : email && !emailError ? "border-emerald-500/60" : ""}`}
               value={email}
               onChange={(e) => handleEmailChange(e.target.value)}
               required
             />
             {email && !emailError && (
-              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
             )}
           </div>
           {emailError && (
-            <div className="p-2 rounded bg-red-50 dark:bg-red-950/30 border border-red-200 text-xs text-red-600 flex items-start gap-1.5 mt-1">
-              <AlertCircle className="h-3.5 w-3.5 text-red-500 flex-shrink-0 mt-0.5" />
+            <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-xs text-destructive flex items-start gap-2 mt-1">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
               <div>
                 <span>{emailError}</span>
                 {emailSuggestion && (
                   <button
                     type="button"
                     onClick={() => handleEmailChange(emailSuggestion)}
-                    className="ml-1 font-bold underline hover:text-red-700 block"
+                    className="mt-1 font-semibold underline block"
                   >
-                    Click to fix: {emailSuggestion}
+                    Use {emailSuggestion}
                   </button>
                 )}
               </div>
@@ -224,7 +222,10 @@ export default function SignupPage() {
               placeholder="••••••••"
               className="pl-10 pr-10"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (passwordError) setPasswordError(null);
+              }}
               required
             />
             <button
@@ -236,40 +237,46 @@ export default function SignupPage() {
             </button>
           </div>
 
-          {/* Password strength */}
+          {passwordError && (
+            <div className="flex items-start gap-2 mt-1.5 text-xs text-destructive">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+              <span>{passwordError}</span>
+            </div>
+          )}
+
           {password && (
-            <ul className="space-y-1 mt-2">
-              {passwordRequirements.map((req) => (
-                <li key={req.label} className="flex items-center gap-2 text-xs">
-                  <div
-                    className={`w-4 h-4 rounded-full flex items-center justify-center ${
-                      req.test(password) ? "bg-green-500" : "bg-muted"
-                    }`}
-                  >
-                    {req.test(password) && <Check className="h-2.5 w-2.5 text-white" />}
-                  </div>
-                  <span className={req.test(password) ? "text-green-600" : "text-muted-foreground"}>
-                    {req.label}
-                  </span>
-                </li>
-              ))}
+            <ul className="space-y-1.5 mt-2 pt-1">
+              {passwordRequirements.map((req) => {
+                const met = req.test(password);
+                return (
+                  <li key={req.label} className="flex items-center gap-2 text-xs">
+                    <span
+                      className={cn(
+                        "w-4 h-4 rounded-full flex items-center justify-center border",
+                        met
+                          ? "bg-emerald-600 border-emerald-600 text-white"
+                          : "bg-secondary border-border"
+                      )}
+                    >
+                      {met && <Check className="h-2.5 w-2.5" />}
+                    </span>
+                    <span className={met ? "text-emerald-700 dark:text-emerald-300 font-medium" : "text-muted-foreground"}>
+                      {req.label}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
 
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground leading-relaxed">
           By creating an account, you agree to our{" "}
-          <Link href="/terms" className="text-primary hover:underline">Terms</Link>{" "}
-          and{" "}
+          <Link href="/terms" className="text-primary hover:underline">Terms</Link> and{" "}
           <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.
         </p>
 
-        <Button
-          type="submit"
-          variant="gradient"
-          className="w-full h-12 btn-glow"
-          disabled={loading || !!emailError}
-        >
+        <Button type="submit" className="w-full h-11" disabled={loading || !!emailError}>
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -277,7 +284,7 @@ export default function SignupPage() {
             </>
           ) : (
             <>
-              Create Account
+              Create account
               <ArrowRight className="ml-2 h-4 w-4" />
             </>
           )}
@@ -293,4 +300,3 @@ export default function SignupPage() {
     </div>
   );
 }
-

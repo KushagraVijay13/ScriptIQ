@@ -1,53 +1,64 @@
 import { NextResponse } from "next/server";
-import { readFile } from "fs/promises";
+import { readFile, unlink } from "fs/promises";
+import os from "os";
 import path from "path";
 import { evaluateFromImage, evaluateAnswerSheet } from "@/lib/gemini";
 import mammoth from "mammoth";
 import { query } from "@/lib/db";
+import { getGrade } from "@/lib/utils";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { randomUUID } from "crypto";
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
+  let filePath: string | null = null;
   try {
     const body = await request.json();
-    const { uploadId, fileType, subject, grade, examType, totalMarks, answerKey } = body;
+    const { uploadId, fileType, subject, grade, examType, totalMarks, answerKey, inlineFile } = body;
 
-    if (!uploadId) {
+    if (!uploadId && !inlineFile?.data) {
       return NextResponse.json({ error: "uploadId is required" }, { status: 400 });
     }
 
-    // Find the uploaded file
-    const os = require("os");
+    // Find the uploaded file in tmpdir first, fall back to inlineFile across serverless containers
     const uploadDir = path.join(os.tmpdir(), "scriptiq-uploads");
     const extensions = ["pdf", "jpg", "jpeg", "png", "webp", "docx", "txt"];
-    let filePath: string | null = null;
-    let actualFileType = fileType;
+    let actualFileType = fileType || inlineFile?.mimeType;
+    let fileBuffer: Buffer | null = null;
 
-    for (const ext of extensions) {
-      const testPath = path.join(uploadDir, `${uploadId}.${ext}`);
-      try {
-        await readFile(testPath);
-        filePath = testPath;
-        if (!actualFileType) {
-          if (ext === "pdf") actualFileType = "application/pdf";
-          else if (ext === "docx") actualFileType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-          else if (ext === "txt") actualFileType = "text/plain";
-          else actualFileType = `image/${ext === "jpg" ? "jpeg" : ext}`;
-        }
-        break;
-      } catch {}
+    if (uploadId) {
+      for (const ext of extensions) {
+        const testPath = path.join(uploadDir, `${uploadId}.${ext}`);
+        try {
+          fileBuffer = await readFile(testPath);
+          filePath = testPath;
+          if (!actualFileType) {
+            if (ext === "pdf") actualFileType = "application/pdf";
+            else if (ext === "docx") actualFileType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            else if (ext === "txt") actualFileType = "text/plain";
+            else actualFileType = `image/${ext === "jpg" ? "jpeg" : ext}`;
+          }
+          break;
+        } catch { }
+      }
     }
 
-    if (!filePath) {
+    if (!fileBuffer && inlineFile?.data) {
+      fileBuffer = Buffer.from(inlineFile.data, "base64");
+      actualFileType = actualFileType || inlineFile.mimeType || "application/octet-stream";
+    }
+
+    if (!fileBuffer) {
       return NextResponse.json({ error: "Uploaded file not found" }, { status: 404 });
     }
-
-    const fileBuffer = await readFile(filePath);
     let result;
     let ocrText = "";
 
-    if (actualFileType === "application/pdf") {
+    const resolvedExt = (filePath || inlineFile?.ext || "").toLowerCase();
+
+    if (actualFileType === "application/pdf" || resolvedExt.endsWith("pdf")) {
       const base64 = fileBuffer.toString("base64");
       result = await evaluateFromImage({
         imageBase64: base64,
@@ -58,7 +69,7 @@ export async function POST(request: Request) {
         totalMarks: totalMarks ? parseInt(totalMarks.toString(), 10) : 100,
       });
       ocrText = `[PDF document processed directly by Gemini - Upload ID: ${uploadId}]`;
-    } else if (actualFileType === "text/plain" || filePath.endsWith(".txt")) {
+    } else if (actualFileType === "text/plain" || resolvedExt.endsWith("txt")) {
       ocrText = fileBuffer.toString("utf-8");
       result = await evaluateAnswerSheet({
         extractedText: ocrText,
@@ -70,7 +81,7 @@ export async function POST(request: Request) {
       });
     } else if (
       actualFileType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
-      filePath.endsWith(".docx")
+      resolvedExt.endsWith("docx")
     ) {
       const extractResult = await mammoth.extractRawText({ buffer: fileBuffer });
       ocrText = extractResult.value;
@@ -96,92 +107,104 @@ export async function POST(request: Request) {
       ocrText = `[Image document processed directly by Gemini - Upload ID: ${uploadId}]`;
     }
 
-    // Get user session
-    const session = await getServerSession(authOptions);
-    let userId = (session?.user as any)?.id;
+    // Ensure grade is populated
+    if (!result.grade) {
+      result.grade = getGrade(result.percentage || 0);
+    }
 
-    if (!userId) {
-      // Fallback: query User table to find any user
-      const users = await query<any[]>("SELECT id FROM User LIMIT 1");
-      if (users && users.length > 0) {
-        userId = users[0].id;
-      } else {
-        userId = "mock-user-id";
+    // Get authenticated user session or fall back to an existing DB user
+    const session = await getServerSession(authOptions);
+    let userId = (session?.user as any)?.id as string | undefined;
+
+    if (userId) {
+      const existing = await query<any[]>("SELECT id FROM User WHERE id = ?", [userId]);
+      if (!existing || existing.length === 0) {
+        userId = undefined;
       }
     }
 
-    // Deduct subscription credits
-    const sub = await query<any[]>("SELECT * FROM Subscription WHERE userId = ?", [userId]);
-    if (!sub || sub.length === 0) {
-      await query(
-        "INSERT INTO Subscription (id, userId, plan, credits, usedCredits) VALUES (?, ?, 'FREE', 9, 1)",
-        [`sub_${randomUUID()}`, userId]
-      );
-    } else {
-      await query(
-        "UPDATE Subscription SET usedCredits = usedCredits + 1, credits = GREATEST(0, credits - 1) WHERE userId = ?",
-        [userId]
-      );
+    if (!userId) {
+      const users = await query<any[]>("SELECT id FROM User LIMIT 1");
+      if (users && users.length > 0) {
+        userId = users[0].id;
+      }
     }
 
     const evalId = `eval_${uploadId}`;
-    const originalFileName = body.fileName || `document.${filePath.split(".").pop()}`;
 
-    const strengths = result.strengths || result.strongAreas || [];
-    const weaknesses = result.weaknesses || result.weakAreas || [];
-    const recommendations = result.recommendations || result.aiSuggestions?.topicsToRevise || [];
+    if (userId) {
+      // Deduct subscription credits
+      const sub = await query<any[]>("SELECT * FROM Subscription WHERE userId = ?", [userId]);
+      if (!sub || sub.length === 0) {
+        await query(
+          "INSERT INTO Subscription (id, userId, plan, credits, usedCredits) VALUES (?, ?, 'FREE', 9, 1)",
+          [`sub_${randomUUID()}`, userId]
+        );
+      } else {
+        await query(
+          "UPDATE Subscription SET usedCredits = usedCredits + 1, credits = GREATEST(0, credits - 1) WHERE userId = ?",
+          [userId]
+        );
+      }
 
-    // Save into Evaluation table
-    await query(
-      `INSERT INTO Evaluation (
-        id, userId, examType, subject, grade, totalMarks, obtainedMarks, percentage, 
-        status, originalFileName, fileType, ocrText, aiResponse, marksBreakdown, 
-        aiFeedback, strengths, weaknesses, recommendations
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'COMPLETED', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        evalId,
-        userId,
-        result.detectedExamType || examType || "Mixed",
-        result.detectedSubject || subject || "Mathematics",
-        result.detectedGrade || grade || "Grade 12",
-        result.totalMarks || totalMarks || 100,
-        result.obtainedMarks || 0,
-        result.percentage || 0,
-        originalFileName,
-        actualFileType,
-        ocrText,
-        JSON.stringify(result),
-        JSON.stringify(result.questionBreakdown || []),
-        result.overallFeedback || "",
-        JSON.stringify(strengths),
-        JSON.stringify(weaknesses),
-        JSON.stringify(recommendations)
-      ]
-    );
+      const fallbackExt = filePath?.split(".").pop() || inlineFile?.ext || "pdf";
+      const originalFileName = body.fileName || `document.${fallbackExt}`;
+      const strengths = result.strengths || result.strongAreas || [];
+      const weaknesses = result.weaknesses || result.weakAreas || [];
+      const recommendations = result.recommendations || result.aiSuggestions?.topicsToRevise || [];
 
-    // Save into SubjectMarks table
-    const subjectMarksId = `sm_${randomUUID()}`;
-    await query(
-      `INSERT INTO SubjectMarks (
-        id, evaluationId, subjectName, obtainedMarks, totalMarks, percentage, correctAnswers, totalQuestions
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      ON DUPLICATE KEY UPDATE 
-        obtainedMarks = VALUES(obtainedMarks),
-        totalMarks = VALUES(totalMarks),
-        percentage = VALUES(percentage),
-        correctAnswers = VALUES(correctAnswers),
-        totalQuestions = VALUES(totalQuestions)`,
-      [
-        subjectMarksId,
-        evalId,
-        result.detectedSubject || subject || "Mathematics",
-        result.obtainedMarks || 0,
-        result.totalMarks || totalMarks || 100,
-        result.percentage || 0,
-        result.correctCount || 0,
-        (result.correctCount || 0) + (result.incorrectCount || 0) || 5
-      ]
-    );
+      // Save into Evaluation table
+      await query(
+        `INSERT INTO Evaluation (
+          id, userId, examType, subject, grade, totalMarks, obtainedMarks, percentage, 
+          status, originalFileName, fileType, ocrText, aiResponse, marksBreakdown, 
+          aiFeedback, strengths, weaknesses, recommendations
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'COMPLETED', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          evalId,
+          userId,
+          result.detectedExamType || examType || "Mixed",
+          result.detectedSubject || subject || "Mathematics",
+          result.detectedGrade || grade || "Grade 12",
+          result.totalMarks || totalMarks || 100,
+          result.obtainedMarks || 0,
+          result.percentage || 0,
+          originalFileName,
+          actualFileType,
+          ocrText,
+          JSON.stringify(result),
+          JSON.stringify(result.questionBreakdown || []),
+          result.overallFeedback || "",
+          JSON.stringify(strengths),
+          JSON.stringify(weaknesses),
+          JSON.stringify(recommendations),
+        ]
+      );
+
+      // Save into SubjectMarks table
+      const subjectMarksId = `sm_${randomUUID()}`;
+      await query(
+        `INSERT INTO SubjectMarks (
+          id, evaluationId, subjectName, obtainedMarks, totalMarks, percentage, correctAnswers, totalQuestions
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE 
+          obtainedMarks = VALUES(obtainedMarks),
+          totalMarks = VALUES(totalMarks),
+          percentage = VALUES(percentage),
+          correctAnswers = VALUES(correctAnswers),
+          totalQuestions = VALUES(totalQuestions)`,
+        [
+          subjectMarksId,
+          evalId,
+          result.detectedSubject || subject || "Mathematics",
+          result.obtainedMarks || 0,
+          result.totalMarks || totalMarks || 100,
+          result.percentage || 0,
+          result.correctCount || 0,
+          (result.correctCount || 0) + (result.incorrectCount || 0) || 5,
+        ]
+      );
+    }
 
     return NextResponse.json({
       success: true,
@@ -209,6 +232,10 @@ export async function POST(request: Request) {
       { error: "Evaluation failed: " + error.message },
       { status: 500 }
     );
+  } finally {
+    if (filePath) {
+      unlink(filePath).catch(() => { });
+    }
   }
 }
 

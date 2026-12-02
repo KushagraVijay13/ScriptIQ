@@ -49,10 +49,14 @@ export async function middleware(request: NextRequest) {
     const newPayload = { ...payload, lastActiveTime: now };
     const newToken = await createAdminToken(newPayload, SECRET);
 
+    const isHttps =
+      request.headers.get("x-forwarded-proto") === "https" ||
+      request.nextUrl.protocol === "https:";
+
     const response = NextResponse.next();
     response.cookies.set('admin_session', newToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isHttps,
       sameSite: 'lax',
       path: '/',
       maxAge: 15 * 60, // 15 mins
@@ -96,10 +100,14 @@ export async function middleware(request: NextRequest) {
     const newPayload = { ...payload, lastActiveTime: now };
     const newToken = await createAdminToken(newPayload, SECRET);
 
+    const isHttps =
+      request.headers.get("x-forwarded-proto") === "https" ||
+      request.nextUrl.protocol === "https:";
+
     const response = NextResponse.next();
     response.cookies.set('admin_session', newToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isHttps,
       sameSite: 'lax',
       path: '/',
       maxAge: 15 * 60,

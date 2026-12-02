@@ -2,7 +2,7 @@
 
 import { useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
-import { Sun, Moon, Laptop, Droplets, Flower2, MoonStar, Leaf } from "lucide-react";
+import { Sun, Moon, Laptop } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 
 export function ThemeToggle() {
@@ -26,39 +26,36 @@ export function ThemeToggle() {
         variant="ghost"
         size="icon"
         onClick={() => setOpen(!open)}
-        className="rounded-xl relative hover:bg-accent transition-colors"
+        className="rounded-lg relative hover:bg-accent transition-colors border border-border bg-card"
         aria-label="Toggle Theme"
         id="theme-toggle-btn"
       >
-        <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0 text-amber-500" />
-        <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100 text-blue-400" />
+        <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0 text-amber-600" />
+        <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100 text-slate-300" />
       </Button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-40 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg py-1.5 z-50 animate-scale-in">
+        <div className="absolute right-0 mt-2 w-36 rounded-xl border border-border bg-popover text-popover-foreground shadow-elevated py-1 z-50 animate-scale-in">
           {[
-            { key: "light", label: "Light", icon: Sun, color: "text-amber-500" },
-            { key: "dark", label: "Dark", icon: Moon, color: "text-blue-400" },
-            { key: "rose", label: "Rose", icon: Flower2, color: "text-rose-500" },
-            { key: "ocean", label: "Ocean", icon: Droplets, color: "text-cyan-500" },
-            { key: "midnight", label: "Midnight", icon: MoonStar, color: "text-indigo-400" },
-            { key: "emerald", label: "Emerald", icon: Leaf, color: "text-emerald-500" },
-            { key: "system", label: "System", icon: Laptop, color: "text-muted-foreground" },
+            { key: "light", label: "Light", icon: Sun },
+            { key: "dark", label: "Dark", icon: Moon },
+            { key: "system", label: "System", icon: Laptop },
           ].map((item) => (
             <button
               key={item.key}
+              type="button"
               onClick={() => {
                 setTheme(item.key as any);
                 setOpen(false);
               }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors ${
+              className={`w-full flex items-center gap-2.5 px-3 py-1.5 text-xs font-medium transition-colors ${
                 theme === item.key
-                  ? "bg-primary/10 text-primary dark:bg-primary/20"
+                  ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
-              <item.icon className={`h-4 w-4 ${item.color}`} />
-              {item.label}
+              <item.icon className="h-3.5 w-3.5" />
+              <span>{item.label}</span>
               {theme === item.key && (
                 <span className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />
               )}

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen text-foreground">
       <Navbar />
       <main className="pt-28 pb-20 px-4">
         <div className="container mx-auto max-w-3xl">
@@ -40,7 +40,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-xl font-bold mb-3">4. Subscriptiqns & Billing</h2>
+              <h2 className="text-xl font-bold mb-3">4. Subscriptions & Billing</h2>
               <ul className="list-disc pl-5 space-y-2 text-muted-foreground">
                 <li>Free plan: 10 evaluations per month at no cost.</li>
                 <li>Paid plans are billed monthly or annually in advance.</li>

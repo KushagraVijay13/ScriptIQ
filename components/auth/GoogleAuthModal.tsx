@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Mail, Loader2, CheckCircle2, AlertCircle, Sparkles, UserCheck } from "lucide-react";
+import { Mail, Loader2, CheckCircle2, AlertCircle, UserCheck } from "lucide-react";
 import { validateGmail } from "@/lib/email-validator";
 import { useUserStore } from "@/lib/user-store";
 
 function GoogleLogo() {
   return (
-    <svg viewBox="0 0 24 24" className="h-6 w-6" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 24 24" className="h-5 w-5" xmlns="http://www.w3.org/2000/svg">
       <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
       <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
       <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
@@ -31,7 +31,7 @@ export function GoogleAuthModal({ isOpen, onClose, onSuccess }: GoogleAuthModalP
   const currentUser = useUserStore((state) => state.user);
 
   const defaultEmail = currentUser?.email && currentUser.email.includes("@") ? currentUser.email : "alex.johnson@gmail.com";
-  const defaultName = currentUser?.name || "Alex Johnson";
+  const defaultName = currentUser?.name && currentUser.name !== "User" ? currentUser.name : "Alex Johnson";
 
   const [email, setEmail] = useState(defaultEmail);
   const [name, setName] = useState(defaultName);
@@ -67,10 +67,9 @@ export function GoogleAuthModal({ isOpen, onClose, onSuccess }: GoogleAuthModalP
     }
 
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 700));
+    await new Promise((r) => setTimeout(r, 600));
     setLoading(false);
 
-    // Deriving full name from email if name not updated
     const finalName = name || email.split("@")[0].replace(/[._-]/g, " ");
     onSuccess(email, finalName);
     onClose();
@@ -78,94 +77,83 @@ export function GoogleAuthModal({ isOpen, onClose, onSuccess }: GoogleAuthModalP
 
   return (
     <Dialog open={isOpen} onOpenChange={(open: boolean) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[440px] p-6 rounded-2xl border border-border shadow-2xl">
+      <DialogContent className="sm:max-w-[420px] p-6 rounded-xl border border-border shadow-elevated">
         <DialogHeader className="text-center space-y-2">
-          <div className="mx-auto w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center shadow-inner border border-slate-200">
+          <div className="mx-auto w-10 h-10 rounded-full bg-secondary flex items-center justify-center border border-border">
             <GoogleLogo />
           </div>
-          <DialogTitle className="text-2xl font-bold font-heading">
+          <DialogTitle className="text-xl font-bold font-heading">
             Sign in with Google
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Choose your Google Account or enter your Gmail address to log in to ScriptIQ
+            Choose an account or enter your Gmail address to continue to ScriptIQ.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 my-2">
-          {/* Quick Account Suggestions */}
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Select Google Account
+            <p className="text-[11px] font-mono font-semibold text-muted-foreground uppercase tracking-wider">
+              Select Account
             </p>
             <div
               onClick={() => handleSelectQuickAccount(defaultEmail, defaultName)}
-              className={`p-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-all ${
+              className={`p-3 rounded-lg border flex items-center gap-3 cursor-pointer transition-colors ${
                 email === defaultEmail
-                  ? "border-blue-500 bg-blue-50/50 dark:bg-blue-950/20 ring-1 ring-blue-500"
-                  : "border-border hover:border-slate-400 hover:bg-muted/50"
+                  ? "border-primary bg-primary/5"
+                  : "border-border hover:bg-secondary/60"
               }`}
             >
               <Avatar className="h-9 w-9">
-                <AvatarFallback className="bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs">
+                <AvatarFallback className="bg-primary text-primary-foreground font-mono font-semibold text-xs">
                   {defaultName.slice(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold truncate">{defaultName}</p>
+                <p className="text-sm font-medium truncate">{defaultName}</p>
                 <p className="text-xs text-muted-foreground truncate">{defaultEmail}</p>
               </div>
               {email === defaultEmail && (
-                <UserCheck className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                <UserCheck className="h-4 w-4 text-primary shrink-0" />
               )}
             </div>
           </div>
 
           <div className="relative flex justify-center text-xs text-muted-foreground">
             <div className="w-full border-t border-border absolute top-1/2 -translate-y-1/2" />
-            <span className="relative bg-background px-2 text-[11px] font-medium uppercase">
-              Or enter Gmail address
+            <span className="relative bg-background px-2.5 text-[11px] font-mono uppercase">
+              Or enter Gmail
             </span>
           </div>
 
-          {/* Manual Input */}
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="google-modal-email" className="text-xs">
-                Gmail Address
-              </Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="google-modal-email"
-                  type="email"
-                  placeholder="your.name@gmail.com"
-                  className={`pl-10 text-sm ${
-                    errorMsg
-                      ? "border-red-500 focus-visible:ring-red-500"
-                      : email && !errorMsg
-                      ? "border-green-500 focus-visible:ring-green-500"
-                      : ""
-                  }`}
-                  value={email}
-                  onChange={(e) => handleEmailChange(e.target.value)}
-                />
-                {email && !errorMsg && (
-                  <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
-                )}
-              </div>
+          <div className="space-y-2">
+            <Label htmlFor="google-modal-email" className="text-xs">
+              Gmail Address
+            </Label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="google-modal-email"
+                type="email"
+                placeholder="your.name@gmail.com"
+                className={`pl-10 text-sm ${errorMsg ? "border-destructive" : email && !errorMsg ? "border-emerald-500/60" : ""}`}
+                value={email}
+                onChange={(e) => handleEmailChange(e.target.value)}
+              />
+              {email && !errorMsg && (
+                <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
+              )}
             </div>
 
-            {/* Validation Error / Suggestion */}
             {errorMsg && (
-              <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
-                <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+              <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-xs text-destructive flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 <div className="flex-1">
                   <p>{errorMsg}</p>
                   {suggestion && (
                     <button
                       type="button"
                       onClick={() => handleEmailChange(suggestion)}
-                      className="mt-1 font-bold text-red-800 underline hover:text-red-900 block"
+                      className="mt-1 font-semibold underline block"
                     >
                       Use {suggestion}
                     </button>
@@ -176,27 +164,22 @@ export function GoogleAuthModal({ isOpen, onClose, onSuccess }: GoogleAuthModalP
           </div>
         </div>
 
-        {/* Action Buttons */}
         <div className="flex items-center gap-2 pt-2">
-          <Button variant="outline" className="flex-1 h-11" onClick={onClose} disabled={loading}>
+          <Button variant="outline" className="flex-1 h-10" onClick={onClose} disabled={loading}>
             Cancel
           </Button>
           <Button
-            variant="gradient"
-            className="flex-1 h-11 gap-2 btn-glow"
+            className="flex-1 h-10"
             onClick={handleProceed}
             disabled={loading || !!errorMsg || !email}
           >
             {loading ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Authenticating...
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Signing in...
               </>
             ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                Continue as {name || "User"}
-              </>
+              <>Continue</>
             )}
           </Button>
         </div>

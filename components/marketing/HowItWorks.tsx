@@ -1,132 +1,74 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Upload, Cpu, BarChart3, ArrowRight } from "lucide-react";
+import { Upload, ScanText, FileBarChart2 } from "lucide-react";
 
 const steps = [
   {
     step: "01",
     icon: Upload,
-    title: "Upload Answer Sheet",
+    title: "Upload Script or Syllabus",
     description:
-      "Drag and drop your answer sheet in PDF, PNG, or JPG format. We support handwritten, typed, and scanned documents up to 10MB.",
-    color: "from-brand-blue to-blue-400",
-    bg: "bg-blue-50",
-    iconColor: "text-brand-blue",
+      "Drop a PDF, scanned photo, or handwritten answer sheet up to 10 MB, and specify subject, grade level, and maximum marks.",
   },
   {
     step: "02",
-    icon: Cpu,
-    title: "AI Evaluates Instantly",
+    icon: ScanText,
+    title: "OCR & Rubric Evaluation",
     description:
-      "Our AI reads your answers using advanced OCR, then Gemini 2.5 Flash evaluates each answer with subject-specific knowledge.",
-    color: "from-brand-teal to-teal-400",
-    bg: "bg-teal-50",
-    iconColor: "text-brand-teal",
+      "Handwriting and equations are parsed cleanly and checked against standard subject rubrics for concept accuracy and working steps.",
   },
   {
     step: "03",
-    icon: BarChart3,
-    title: "Get Detailed Results",
+    icon: FileBarChart2,
+    title: "Review Marks & Insights",
     description:
-      "Receive a comprehensive report with marks breakdown, grade, strengths, weaknesses, and AI-powered study recommendations.",
-    color: "from-purple-600 to-purple-400",
-    bg: "bg-purple-50",
-    iconColor: "text-purple-600",
+      "Inspect question-by-question marks, missed concepts, trend charts, and ask follow-up questions in the interactive script review view.",
   },
 ];
 
 export function HowItWorks() {
   return (
-    <section className="py-24 bg-gradient-to-br from-slate-50 to-blue-50/30">
+    <section className="py-24 bg-secondary/25 backdrop-blur-[2px] border-y border-border">
       <div className="container mx-auto px-4">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <motion.h2
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="section-title"
-          >
-            How It <span className="gradient-text">Works</span>
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="section-subtitle mx-auto text-center"
-          >
-            Three simple steps to get accurate AI-powered evaluation results
-          </motion.p>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+          <div className="max-w-xl">
+            <p className="text-xs font-mono uppercase tracking-widest text-primary font-semibold mb-3">
+              Workflow
+            </p>
+            <h2 className="section-title">
+              From scanned script to verified scorecard in three steps.
+            </h2>
+          </div>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Designed to fit existing classroom, coaching, and self-study examination workflows without setup friction.
+          </p>
         </div>
 
-        {/* Steps */}
-        <div className="grid md:grid-cols-3 gap-8 relative">
-          {/* Connecting line */}
-          <div className="hidden md:block absolute top-16 left-1/3 right-1/3 h-0.5 bg-gradient-to-r from-brand-blue via-brand-teal to-purple-600 opacity-30" />
-
-          {steps.map((step, index) => (
-            <motion.div
-              key={step.step}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.15 }}
-              className="relative text-center group"
+        <div className="grid md:grid-cols-3 gap-6">
+          {steps.map((item) => (
+            <div
+              key={item.step}
+              className="rounded-xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between"
             >
-              {/* Step number + icon */}
-              <div className="relative mx-auto w-24 h-24 mb-6">
-                <div
-                  className={`w-24 h-24 rounded-2xl bg-gradient-to-br ${step.color} flex items-center justify-center shadow-lg group-hover:scale-105 group-hover:shadow-xl transition-all duration-300`}
-                >
-                  <step.icon className="h-10 w-10 text-white" />
+              <div>
+                <div className="flex items-center justify-between mb-6 pb-4 border-b border-border">
+                  <span className="font-mono text-xs font-semibold tracking-wider text-primary">
+                    STEP {item.step}
+                  </span>
+                  <div className="w-9 h-9 rounded-lg border border-border bg-secondary flex items-center justify-center text-foreground">
+                    <item.icon className="h-4 w-4" />
+                  </div>
                 </div>
-                <div className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-card text-card-foreground border-2 border-border shadow flex items-center justify-center text-xs font-bold">
-                  {step.step}
-                </div>
+                <h3 className="text-lg font-semibold font-heading text-foreground mb-2.5">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {item.description}
+                </p>
               </div>
-
-              <h3 className="text-xl font-bold font-heading mb-3">{step.title}</h3>
-              <p className="text-muted-foreground text-sm leading-relaxed max-w-xs mx-auto">
-                {step.description}
-              </p>
-
-              {/* Arrow between steps */}
-              {index < steps.length - 1 && (
-                <div className="hidden md:block absolute top-12 -right-4 z-10">
-                  <ArrowRight className="h-6 w-6 text-muted-foreground/40" />
-                </div>
-              )}
-            </motion.div>
+            </div>
           ))}
         </div>
-
-        {/* Time stat */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.4 }}
-          className="mt-16 text-center"
-        >
-          <div className="inline-flex items-center gap-4 bg-card text-card-foreground rounded-2xl px-8 py-4 border border-border shadow-sm">
-            <div className="text-center">
-              <p className="text-3xl font-bold gradient-text font-heading">2.4s</p>
-              <p className="text-sm text-muted-foreground">Average Processing</p>
-            </div>
-            <div className="w-px h-12 bg-border" />
-            <div className="text-center">
-              <p className="text-3xl font-bold gradient-text font-heading">99.2%</p>
-              <p className="text-sm text-muted-foreground">AI Accuracy</p>
-            </div>
-            <div className="w-px h-12 bg-border" />
-            <div className="text-center">
-              <p className="text-3xl font-bold gradient-text font-heading">24/7</p>
-              <p className="text-sm text-muted-foreground">Always Available</p>
-            </div>
-          </div>
-        </motion.div>
       </div>
     </section>
   );

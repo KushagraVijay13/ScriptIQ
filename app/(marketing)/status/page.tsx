@@ -19,8 +19,6 @@ const services = [
   { name: "Email Notifications", status: "operational", uptime: "99.93%" },
 ];
 
-const incidents: { date: string; title: string; status: string; desc: string }[] = [];
-
 function StatusBadge({ status }: { status: string }) {
   if (status === "operational") return (
     <span className="flex items-center gap-1.5 text-xs font-semibold text-green-600">
@@ -43,7 +41,7 @@ export default function StatusPage() {
   const allOperational = services.every((s) => s.status === "operational" || s.status === "maintenance");
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen text-foreground">
       <Navbar />
       <main className="pt-28 pb-20 px-4">
         <div className="container mx-auto max-w-3xl">

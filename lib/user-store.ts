@@ -5,7 +5,7 @@ export interface UserState {
   user: {
     name: string;
     email: string;
-    role: "STUDENT" | "TEACHER" | "INSTITUTION";
+    role: "STUDENT" | "TEACHER" | "INSTITUTION" | "ADMIN";
     grade?: string;
     school?: string;
     initials: string;
@@ -14,10 +14,7 @@ export interface UserState {
     totalEvaluations: number;
   };
   isLoggedIn: boolean;
-  registeredUsers: Record<string, { password?: string; name: string; role: string }>;
-  login: (email: string, password?: string, isGoogleAuth?: boolean, name?: string, role?: string) => boolean;
   setSessionUser: (name: string, email: string, role?: string) => void;
-  signup: (name: string, email: string, role: string, password?: string) => void;
   logout: () => void;
   updateUser: (data: Partial<UserState["user"]>) => void;
 }
@@ -33,7 +30,7 @@ function getInitials(name: string): string {
 
 export const useUserStore = create<UserState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       user: {
         name: "User",
         email: "",
@@ -46,59 +43,6 @@ export const useUserStore = create<UserState>()(
         totalEvaluations: 10,
       },
       isLoggedIn: false,
-      registeredUsers: {},
-
-      login: (email: string, password?: string, isGoogleAuth?: boolean, name?: string, role?: string) => {
-        let authSuccess = false;
-        let finalName = name;
-        let finalRole = role;
-
-        const state = get();
-        const userRecord = state.registeredUsers[email];
-        
-        if (isGoogleAuth) {
-          authSuccess = true;
-          if (userRecord) {
-            finalName = userRecord.name;
-            finalRole = userRecord.role;
-          }
-        } else if (userRecord) {
-          if (userRecord.password === password) {
-            authSuccess = true;
-            finalName = userRecord.name;
-            finalRole = userRecord.role;
-          } else {
-            authSuccess = false;
-          }
-        } else {
-          // No user record found — reject login
-          authSuccess = false;
-        }
-
-        if (!authSuccess) return false;
-
-        const displayName = finalName || email.split("@")[0].replace(/[._-]/g, " ");
-        const formattedName =
-          displayName.charAt(0).toUpperCase() + displayName.slice(1);
-        const initials = getInitials(formattedName);
-
-        set({
-          isLoggedIn: true,
-          user: {
-            name: formattedName,
-            email,
-            role: (finalRole as any) || "STUDENT",
-            grade: "Grade 12",
-            school: "",
-            initials,
-            plan: "Free Plan",
-            evaluationsUsed: 3,
-            totalEvaluations: 10,
-          },
-        });
-
-        return true;
-      },
 
       setSessionUser: (name: string, email: string, role?: string) => {
         const displayName = name || email.split("@")[0].replace(/[._-]/g, " ");
@@ -119,28 +63,6 @@ export const useUserStore = create<UserState>()(
             totalEvaluations: 10,
           },
         });
-      },
-
-      signup: (name: string, email: string, role: string, password?: string) => {
-        const initials = getInitials(name);
-        set((state) => ({
-          isLoggedIn: true,
-          registeredUsers: {
-            ...state.registeredUsers,
-            [email]: { password, name, role },
-          },
-          user: {
-            name,
-            email,
-            role: (role as any) || "STUDENT",
-            grade: "Grade 12",
-            school: "",
-            initials,
-            plan: "Free Plan",
-            evaluationsUsed: 0,
-            totalEvaluations: 10,
-          },
-        }));
       },
 
       logout: () => {

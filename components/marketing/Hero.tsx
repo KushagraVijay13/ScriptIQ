@@ -1,435 +1,261 @@
 "use client";
 
-import { motion, useMotionValue, useTransform, animate } from "framer-motion";
-import { useEffect, useState, useRef } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Sparkles, CheckCircle2, Zap, Brain, BarChart3, Upload, Shield } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileCheck2, FileText, BookOpen, BarChart3 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-/* ── Typewriter cycling text ── */
-const CYCLE_WORDS = ["Answer Sheets", "Exam Papers", "Student Work", "Practice Tests"];
-function TypewriterCycle() {
-  const [wordIdx, setWordIdx] = useState(0);
-  const [displayed, setDisplayed] = useState("");
-  const [deleting, setDeleting] = useState(false);
-  const word = CYCLE_WORDS[wordIdx];
+const CAPABILITIES = [
+  { label: "Handwritten & PDF OCR", icon: FileCheck2 },
+  { label: "Step-Mark Rubrics", icon: CheckCircle2 },
+  { label: "Exam Paper Authoring", icon: FileText },
+  { label: "Bloom's & Topic Analytics", icon: BarChart3 },
+];
 
-  useEffect(() => {
-    let timeout: NodeJS.Timeout;
-    if (!deleting && displayed.length < word.length) {
-      timeout = setTimeout(() => setDisplayed(word.slice(0, displayed.length + 1)), 75);
-    } else if (!deleting && displayed.length === word.length) {
-      timeout = setTimeout(() => setDeleting(true), 1800);
-    } else if (deleting && displayed.length > 0) {
-      timeout = setTimeout(() => setDisplayed(displayed.slice(0, -1)), 40);
-    } else if (deleting && displayed.length === 0) {
-      setDeleting(false);
-      setWordIdx((i) => (i + 1) % CYCLE_WORDS.length);
-    }
-    return () => clearTimeout(timeout);
-  }, [displayed, deleting, word]);
+const RUBRIC_ITEMS = [
+  {
+    q: "Q1 · Quadratic Discriminant",
+    note: "Correct roots & factored verification shown.",
+    marks: "4 / 4",
+    status: "full",
+  },
+  {
+    q: "Q2 · Definite Integral Limits",
+    note: "Antiderivative accurate; missing upper-bound substitution.",
+    marks: "3.5 / 5",
+    status: "partial",
+  },
+  {
+    q: "Q3 · Conditional Probability",
+    note: "Bayes formulation and numerical simplification verified.",
+    marks: "5 / 5",
+    status: "full",
+  },
+];
 
-  return (
-    <span className="gradient-text">
-      {displayed}
-      <span className="animate-blink text-blue-500 ml-0.5">|</span>
-    </span>
-  );
-}
+const PAPER_SECTIONS = [
+  { sec: "Section A", desc: "5 Objective MCQs · Bloom L1–L2", marks: "5 Marks" },
+  { sec: "Section B", desc: "4 Analytical Short Answers · Bloom L3–L4", marks: "16 Marks" },
+  { sec: "Section C", desc: "3 Long Problem Solving · Bloom L4–L5", marks: "29 Marks" },
+];
 
-/* ── Animated orb particle ── */
-function Orb({ x, y, size, color, delay }: { x: string; y: string; size: number; color: string; delay: number }) {
-  return (
-    <motion.div
-      className="absolute rounded-full pointer-events-none"
-      style={{ left: x, top: y, width: size, height: size, background: color, filter: "blur(40px)" }}
-      animate={{ x: [0, 30, -20, 0], y: [0, -25, 15, 0], scale: [1, 1.15, 0.9, 1] }}
-      transition={{ duration: 10 + delay, repeat: Infinity, ease: "easeInOut", delay }}
-    />
-  );
-}
-
-/* ── Live AI scan demo card ── */
-function LiveDemoCard() {
-  const [scanPhase, setScanPhase] = useState<"scanning" | "processing" | "done">("scanning");
-  const [score, setScore] = useState(0);
-  const [bars, setBars] = useState([0, 0, 0, 0]);
-
-  useEffect(() => {
-    // Cycle through phases
-    const cycle = () => {
-      setScanPhase("scanning");
-      setScore(0);
-      setBars([0, 0, 0, 0]);
-
-      setTimeout(() => setScanPhase("processing"), 2800);
-      setTimeout(() => {
-        setScanPhase("done");
-        // Animate bars
-        const targets = [92, 78, 85, 65];
-        targets.forEach((target, i) => {
-          let current = 0;
-          const interval = setInterval(() => {
-            current += 3;
-            if (current >= target) { current = target; clearInterval(interval); }
-            setBars((prev) => { const next = [...prev]; next[i] = current; return next; });
-          }, 20);
-        });
-        // Animate score
-        let s = 0;
-        const scoreInterval = setInterval(() => {
-          s += 2;
-          if (s >= 87) { s = 87; clearInterval(scoreInterval); }
-          setScore(s);
-        }, 25);
-      }, 5000);
-    };
-
-    cycle();
-    const repeat = setInterval(cycle, 9000);
-    return () => clearInterval(repeat);
-  }, []);
-
-  const subjects = [
-    { name: "Algebra", color: "bg-blue-500" },
-    { name: "Calculus", color: "bg-teal-500" },
-    { name: "Statistics", color: "bg-purple-500" },
-    { name: "Geometry", color: "bg-amber-500" },
-  ];
+export function Hero() {
+  const [previewTab, setPreviewTab] = useState<"evaluation" | "paper">("evaluation");
 
   return (
-    <div className="relative w-full max-w-lg mx-auto">
-      {/* Glow aura behind card */}
-      <div className="absolute -inset-6 bg-gradient-to-br from-blue-500/20 via-teal-500/10 to-purple-500/15 rounded-3xl blur-2xl animate-glow-pulse" />
+    <section className="relative pt-28 pb-20 lg:pt-32 lg:pb-24 overflow-hidden">
 
-      {/* Main card */}
-      <div className="relative glass-dark rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
-        {/* Card header bar */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-white/8 bg-white/3">
-          <div className="flex items-center gap-2">
-            <div className="flex gap-1.5">
-              <div className="w-3 h-3 rounded-full bg-red-500/70" />
-              <div className="w-3 h-3 rounded-full bg-yellow-500/70" />
-              <div className="w-3 h-3 rounded-full bg-green-500/70" />
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 text-white/50 text-xs font-mono">
-            <div className={`w-1.5 h-1.5 rounded-full ${
-              scanPhase === "done" ? "bg-green-400" : "bg-blue-400 animate-pulse"
-            }`} />
-            {scanPhase === "scanning" ? "AI Scanning..." : scanPhase === "processing" ? "Evaluating..." : "Complete ✓"}
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="p-5 space-y-4">
-          {/* Answer sheet preview with scan line */}
-          <div className={`relative rounded-xl bg-white/5 border border-white/8 p-4 overflow-hidden ${
-            scanPhase === "scanning" ? "scan-line" : ""
-          }`}>
-            <p className="text-white/30 text-xs font-mono mb-2">ANSWER SHEET — Mathematics · Grade 12</p>
-            <div className="space-y-2">
-              {["Q1: x² + 5x + 6 = (x+2)(x+3)  ✓", "Q2: ∫2x dx = x² + C  ✓", "Q3: P(A∩B) = P(A)·P(B|A)  ✓"].map((line, i) => (
-                <motion.div
-                  key={i}
-                  className="text-xs font-mono text-white/50"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: scanPhase !== "scanning" ? 0.7 : [0.3, 0.6, 0.3] }}
-                  transition={scanPhase === "scanning" ? { duration: 1.5, repeat: Infinity, delay: i * 0.4 } : { delay: i * 0.1 }}
-                >
-                  {line}
-                </motion.div>
-              ))}
+      <div className="container mx-auto px-4 relative z-10">
+        <div className="grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+          {/* Left Editorial Column */}
+          <div className="lg:col-span-6 space-y-7">
+            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+              Examination Evaluation &amp; Paper Studio
             </div>
 
-            {/* Scanning indicator */}
-            {scanPhase === "scanning" && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-[1px]">
-                <div className="flex items-center gap-2 bg-blue-500/20 border border-blue-500/40 rounded-full px-4 py-2">
-                  <Brain className="h-3.5 w-3.5 text-blue-400 animate-pulse" />
-                  <span className="text-blue-300 text-xs font-mono">Gemini AI Reading...</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Score display */}
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-white/50 text-xs">Overall Score</p>
-              <p className="text-3xl font-bold font-heading text-white mt-0.5">
-                {score}<span className="text-white/40 text-lg">/100</span>
+            <div className="space-y-4">
+              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight leading-[1.08] font-heading text-foreground">
+                Grade answer scripts with{" "}
+                <span className="font-serif italic font-normal text-primary">
+                  examiner precision.
+                </span>
+              </h1>
+              <p className="text-base sm:text-lg text-muted-foreground max-w-xl leading-relaxed">
+                Upload handwritten or typed answer sheets for step-by-step rubric grading, or compose print-ready question papers with balanced Bloom&apos;s taxonomy and complete answer keys in seconds.
               </p>
             </div>
 
-            {/* Circular score ring */}
-            <div className="relative w-16 h-16">
-              <svg className="w-full h-full -rotate-90" viewBox="0 0 64 64">
-                <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="6" />
-                <motion.circle
-                  cx="32" cy="32" r="26" fill="none"
-                  stroke="url(#scoreGrad)" strokeWidth="6"
-                  strokeLinecap="round"
-                  strokeDasharray={`${2 * Math.PI * 26}`}
-                  animate={{ strokeDashoffset: `${2 * Math.PI * 26 * (1 - score / 100)}` }}
-                  transition={{ duration: 0.5 }}
-                />
-                <defs>
-                  <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#3B82F6" />
-                    <stop offset="100%" stopColor="#14B8A6" />
-                  </linearGradient>
-                </defs>
-              </svg>
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-xs font-bold text-white">{score > 0 ? `${score}%` : "–"}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Subject bars */}
-          <div className="space-y-2">
-            {subjects.map((sub, i) => (
-              <div key={sub.name}>
-                <div className="flex justify-between text-xs text-white/50 mb-1">
-                  <span>{sub.name}</span>
-                  <span>{bars[i]}%</span>
-                </div>
-                <div className="h-1.5 bg-white/8 rounded-full overflow-hidden">
-                  <motion.div
-                    className={`h-full rounded-full ${sub.color}`}
-                    style={{ width: `${bars[i]}%` }}
-                    transition={{ duration: 0.3 }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* AI insight */}
-          <motion.div
-            animate={{ opacity: scanPhase === "done" ? 1 : 0.3 }}
-            className="p-3 rounded-xl bg-gradient-to-r from-blue-500/10 to-teal-500/10 border border-blue-500/20"
-          >
-            <div className="flex items-center gap-2 mb-1">
-              <Sparkles className="h-3.5 w-3.5 text-blue-400" />
-              <span className="text-xs font-semibold text-blue-300">AI Feedback</span>
-              {scanPhase === "done" && <span className="ml-auto text-green-400 text-xs">● Ready</span>}
-            </div>
-            <p className="text-xs text-white/50">Strong algebra skills. Focus on geometry theorem proofs.</p>
-          </motion.div>
-        </div>
-      </div>
-
-      {/* Floating badges */}
-      <motion.div
-        animate={{ y: [0, -8, 0] }}
-        transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute -top-4 -right-4 glass-dark border border-white/10 rounded-xl px-3 py-2 shadow-2xl"
-      >
-        <div className="flex items-center gap-2">
-          <Zap className="h-3.5 w-3.5 text-yellow-400" />
-          <span className="text-xs font-semibold text-white">2.4s avg speed</span>
-        </div>
-      </motion.div>
-
-      <motion.div
-        animate={{ y: [0, 8, 0] }}
-        transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-        className="absolute -bottom-4 -left-4 glass-dark border border-white/10 rounded-xl px-3 py-2 shadow-2xl"
-      >
-        <div className="flex items-center gap-2">
-          <CheckCircle2 className="h-3.5 w-3.5 text-green-400" />
-          <span className="text-xs font-semibold text-white">99.2% accuracy</span>
-        </div>
-      </motion.div>
-    </div>
-  );
-}
-
-/* ── Tech stack floating badges ── */
-const TECH_TAGS = [
-  { label: "Gemini 2.5 Flash", icon: Brain, color: "text-blue-400" },
-  { label: "OCR Engine", icon: Shield, color: "text-teal-400" },
-  { label: "Next.js 14", icon: Zap, color: "text-purple-400" },
-  { label: "Deep Analytics", icon: BarChart3, color: "text-amber-400" },
-  { label: "PDF Support", icon: Upload, color: "text-rose-400" },
-];
-
-/* ── Main Hero export ── */
-export function Hero() {
-  return (
-    <section className="relative min-h-screen flex items-center overflow-hidden pt-16">
-      {/* Aurora / Mesh background */}
-      <div className="absolute inset-0 aurora-bg" />
-      <div className="absolute inset-0 dot-pattern opacity-30" />
-
-      {/* Animated orbs */}
-      <Orb x="5%" y="20%" size={400} color="rgba(37,99,235,0.12)" delay={0} />
-      <Orb x="60%" y="10%" size={350} color="rgba(20,184,166,0.10)" delay={2} />
-      <Orb x="75%" y="60%" size={300} color="rgba(139,92,246,0.10)" delay={4} />
-      <Orb x="20%" y="70%" size={280} color="rgba(37,99,235,0.08)" delay={1.5} />
-
-      {/* Grid overlay */}
-      <div className="absolute inset-0 grid-pattern opacity-40" />
-
-      {/* Radial fade at edges */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,#06080f_100%)]" />
-
-      <div className="container mx-auto px-4 py-20 relative z-10">
-        <div className="grid lg:grid-cols-2 gap-16 items-center">
-
-          {/* ── LEFT: Text Content ── */}
-          <motion.div
-            initial={{ opacity: 0, x: -40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="space-y-8"
-          >
-            {/* Badge */}
-            <motion.div
-              initial={{ opacity: 0, y: -16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="inline-flex items-center gap-2 bg-blue-500/15 text-blue-300 rounded-full px-4 py-1.5 text-sm font-semibold border border-blue-500/25 backdrop-blur-sm"
-            >
-              <div className="w-1.5 h-1.5 bg-blue-400 rounded-full animate-pulse" />
-              Powered by Google Gemini 2.5 Flash
-            </motion.div>
-
-            {/* Headline */}
-            <div className="space-y-3">
-              <motion.h1
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.7 }}
-                className="text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.1] tracking-tight font-heading text-white"
-              >
-                Evaluate
-              </motion.h1>
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, duration: 0.7 }}
-                className="text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.1] tracking-tight font-heading min-h-[1.15em]"
-              >
-                <TypewriterCycle />
-              </motion.div>
-              <motion.h1
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5, duration: 0.7 }}
-                className="text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.1] tracking-tight font-heading text-white"
-              >
-                10× Faster
-              </motion.h1>
-            </div>
-
-            {/* Description */}
-            <motion.p
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6 }}
-              className="text-lg md:text-xl text-white/60 max-w-lg leading-relaxed"
-            >
-              Upload answer sheets and get instant, accurate AI evaluation with detailed
-              marks breakdown, subject analytics, and personalized recommendations —
-              in under <span className="text-white/90 font-semibold">3 seconds</span>.
-            </motion.p>
-
-            {/* CTAs */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7 }}
-              className="flex flex-wrap gap-4"
-            >
+            <div className="flex flex-wrap items-center gap-3">
               <Link href="/signup">
-                <Button
-                  size="xl"
-                  variant="gradient"
-                  className="btn-glow group h-14 px-8 text-base font-bold rounded-xl"
-                >
-                  Start Free — No Card Needed
-                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                <Button size="lg" className="gap-2 px-6">
+                  Start evaluating free
+                  <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
               <Link href="/login">
-                <Button
-                  size="xl"
-                  variant="outline"
-                  className="h-14 px-8 text-base font-bold rounded-xl border-white/20 text-white hover:bg-white/10 hover:border-white/40 bg-white/5 backdrop-blur-sm"
-                >
-                  View Demo
+                <Button size="lg" variant="outline" className="px-6">
+                  Sign in to workspace
                 </Button>
               </Link>
-            </motion.div>
+            </div>
 
-            {/* Tech stack tags */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.9 }}
-              className="flex flex-wrap gap-2"
-            >
-              {TECH_TAGS.map((tag, i) => (
-                <motion.div
-                  key={tag.label}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.9 + i * 0.07 }}
-                  className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-full px-3 py-1.5 text-xs text-white/60 hover:border-white/25 hover:text-white/80 transition-all cursor-default backdrop-blur-sm"
+            {/* Capability Strip */}
+            <div className="grid grid-cols-2 gap-3 pt-2 max-w-lg">
+              {CAPABILITIES.map((cap) => (
+                <div
+                  key={cap.label}
+                  className="flex items-center gap-2.5 text-xs font-medium text-muted-foreground"
                 >
-                  <tag.icon className={`h-3 w-3 ${tag.color}`} />
-                  {tag.label}
-                </motion.div>
-              ))}
-            </motion.div>
-
-            {/* Social proof */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 1.1 }}
-              className="flex items-center gap-4 pt-2"
-            >
-              <div className="flex -space-x-3">
-                {["AJ", "SK", "PM", "RD", "KS"].map((initials, i) => (
-                  <div
-                    key={initials}
-                    className="w-9 h-9 rounded-full border-2 border-[#06080f] flex items-center justify-center text-[10px] font-bold text-white shadow"
-                    style={{ background: `hsl(${200 + i * 30}, 70%, 50%)` }}
-                  >
-                    {initials}
+                  <div className="w-7 h-7 rounded-md border border-border bg-card flex items-center justify-center text-primary shrink-0">
+                    <cap.icon className="h-3.5 w-3.5" />
                   </div>
-                ))}
+                  <span>{cap.label}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Institutional Trust Line */}
+            <div className="pt-4 border-t border-border flex flex-wrap items-center gap-x-8 gap-y-2 text-xs text-muted-foreground">
+              <div>
+                <span className="font-mono font-semibold text-foreground tabular-nums">50,000+</span>{" "}
+                scripts evaluated
               </div>
               <div>
-                <div className="flex items-center gap-1">
-                  {[1,2,3,4,5].map(s => (
-                    <span key={s} className="text-amber-400 text-sm">★</span>
-                  ))}
-                  <span className="text-white/80 text-sm font-bold ml-1">4.9</span>
-                </div>
-                <p className="text-white/40 text-xs">Trusted by <span className="text-white/70 font-semibold">50,000+</span> students</p>
+                <span className="font-mono font-semibold text-foreground tabular-nums">500+</span>{" "}
+                schools &amp; coaching centers
               </div>
-            </motion.div>
-          </motion.div>
+              <div>
+                <span className="font-mono font-semibold text-foreground tabular-nums">99.2%</span>{" "}
+                rubric agreement
+              </div>
+            </div>
+          </div>
 
-          {/* ── RIGHT: Live Demo ── */}
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.4, ease: "easeOut" }}
-            className="relative"
-          >
-            <LiveDemoCard />
-          </motion.div>
+          {/* Right Authentic Workspace Inspection Card */}
+          <div className="lg:col-span-6">
+            <div className="rounded-xl border border-border bg-card shadow-elevated overflow-hidden">
+              {/* Inspector Header */}
+              <div className="px-5 py-3.5 border-b border-border bg-secondary/40 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <BookOpen className="h-4 w-4 text-primary" />
+                  <span className="font-mono text-xs font-medium text-foreground">
+                    CBSE · Mathematics · Grade 10
+                  </span>
+                </div>
+
+                <div className="inline-flex rounded-lg border border-border bg-card p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewTab("evaluation")}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
+                      previewTab === "evaluation"
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    Script Rubric
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewTab("paper")}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
+                      previewTab === "paper"
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    Paper Studio
+                  </button>
+                </div>
+              </div>
+
+              {previewTab === "evaluation" ? (
+                <div className="p-5 sm:p-6 space-y-5">
+                  {/* Scorecard Summary */}
+                  <div className="flex items-center justify-between gap-4 pb-5 border-b border-border">
+                    <div>
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
+                        Evaluated Script #0418
+                      </p>
+                      <div className="flex items-baseline gap-2 mt-1">
+                        <span className="text-3xl font-bold font-heading tabular-nums text-foreground">
+                          87.5
+                        </span>
+                        <span className="text-sm text-muted-foreground font-mono">/ 100</span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="inline-flex items-center rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                        Grade A · Distinction
+                      </span>
+                      <p className="text-[11px] text-muted-foreground mt-1.5 font-mono">
+                        18 / 20 steps verified
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Step-Mark Breakdown Rows */}
+                  <div className="space-y-3">
+                    {RUBRIC_ITEMS.map((item) => (
+                      <div
+                        key={item.q}
+                        className="rounded-lg border border-border bg-background/60 p-3.5 flex items-start justify-between gap-4"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <p className="text-xs font-semibold text-foreground">{item.q}</p>
+                          <p className="text-xs text-muted-foreground leading-relaxed">{item.note}</p>
+                        </div>
+                        <span
+                          className={cn(
+                            "font-mono text-xs font-semibold px-2 py-1 rounded-md border shrink-0 tabular-nums",
+                            item.status === "full"
+                              ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                              : "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                          )}
+                        >
+                          {item.marks}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Examiner Summary Note */}
+                  <div className="rounded-lg border border-primary/15 bg-primary/5 px-4 py-3 text-xs text-foreground flex items-center justify-between gap-3">
+                    <span>
+                      <strong className="font-semibold">Examiner Focus:</strong> Review definite integral boundary substitutions before final submission.
+                    </span>
+                    <span className="font-mono text-[11px] text-primary shrink-0">Ready</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-5 sm:p-6 space-y-5">
+                  <div className="border-b border-border pb-4 flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
+                        Generated Examination Blueprint
+                      </p>
+                      <h3 className="font-serif text-xl font-medium text-foreground mt-1">
+                        Secondary School Mathematics — Set B
+                      </h3>
+                    </div>
+                    <span className="font-mono text-xs border border-border rounded-md px-2.5 py-1 bg-secondary text-secondary-foreground tabular-nums">
+                      50 Marks · 90m
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {PAPER_SECTIONS.map((row) => (
+                      <div
+                        key={row.sec}
+                        className="rounded-lg border border-border bg-background/60 px-4 py-3 flex items-center justify-between gap-3"
+                      >
+                        <div>
+                          <p className="text-xs font-semibold text-foreground">{row.sec}</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">{row.desc}</p>
+                        </div>
+                        <span className="font-mono text-xs font-semibold text-primary tabular-nums">
+                          {row.marks}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="rounded-lg border border-border bg-secondary/50 px-4 py-3 flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">
+                      Includes marking scheme, step keys &amp; print-formatted layout
+                    </span>
+                    <span className="font-mono font-medium text-foreground">PDF / Print</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
-
-      {/* Bottom fade to page bg */}
-      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent pointer-events-none" />
     </section>
   );
 }

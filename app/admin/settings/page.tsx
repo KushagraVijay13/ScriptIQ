@@ -2,14 +2,11 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  Settings,
   Shield,
   Key,
-  Globe,
   Sliders,
   Sparkles,
   Save,
-  RefreshCw,
   AlertOctagon,
   Image,
   Eye,

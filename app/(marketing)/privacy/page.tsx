@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen text-foreground">
       <Navbar />
       <main className="pt-28 pb-20 px-4">
         <div className="container mx-auto max-w-3xl">
@@ -40,7 +40,7 @@ export default function PrivacyPage() {
                 <li>To provide and improve the ScriptIQ evaluation service.</li>
                 <li>To send evaluation results and performance summaries to your registered email.</li>
                 <li>To personalise your analytics dashboard and AI-generated study recommendations.</li>
-                <li>To process payments and manage subscriptiqns.</li>
+                <li>To process payments and manage subscriptions.</li>
                 <li>To comply with legal obligations.</li>
               </ul>
             </section>

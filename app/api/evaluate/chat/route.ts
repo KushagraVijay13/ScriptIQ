@@ -1,32 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
-import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from "@google/generative-ai";
+import { getGeminiApiKey, sendChatWithFallback } from "@/lib/gemini";
 
-async function getGeminiModel(systemInstruction?: string) {
-  let key = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-  try {
-    const settings = await query<any[]>("SELECT value FROM SystemSetting WHERE `key` = 'gemini_api_key'");
-    if (settings && settings.length > 0 && settings[0].value) {
-      key = settings[0].value;
-    }
-  } catch (e) {}
-
-  const genAI = new GoogleGenerativeAI(key || "");
-  return genAI.getGenerativeModel({
-    model: "gemini-2.5-flash",
-    systemInstruction,
-    safetySettings: [
-      {
-        category: HarmCategory.HARM_CATEGORY_HARASSMENT,
-        threshold: HarmBlockThreshold.BLOCK_NONE,
-      },
-      {
-        category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-        threshold: HarmBlockThreshold.BLOCK_NONE,
-      },
-    ],
-  });
-}
+export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
@@ -100,7 +76,9 @@ Be encouraging, educational, clear, and direct.
 Answer user questions using the provided evaluation context. If the user asks general tutoring questions related to the subject, guide them using educational best practices. Keep responses structured and neat.
 `;
 
-    if (isDemo || !process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY === "placeholder") {
+    const apiKey = await getGeminiApiKey();
+
+    if (isDemo || !apiKey) {
       const lower = message.toLowerCase();
       let reply = "I am ready to help you with your evaluation. How can I assist you?";
       if (lower.includes("where did i lose") || lower.includes("marks")) {
@@ -123,23 +101,17 @@ Answer user questions using the provided evaluation context. If the user asks ge
       return NextResponse.json({ success: true, reply });
     }
 
-    const model = await getGeminiModel(systemPrompt);
-    let geminiHistory = history.map((msg: any) => ({
+    const geminiHistory = history.map((msg: any) => ({
       role: msg.sender === "user" ? "user" : "model",
       parts: [{ text: msg.text }],
     }));
 
     // Gemini API constraint: first message in history must be from user
-    if (geminiHistory.length > 0 && geminiHistory[0].role === "model") {
-      geminiHistory = geminiHistory.slice(1);
+    while (geminiHistory.length > 0 && geminiHistory[0].role === "model") {
+      geminiHistory.shift();
     }
 
-    const chat = model.startChat({
-      history: geminiHistory,
-    });
-
-    const chatResult = await chat.sendMessage(message);
-    const replyText = chatResult.response.text();
+    const replyText = await sendChatWithFallback(geminiHistory, message, systemPrompt);
 
     return NextResponse.json({
       success: true,

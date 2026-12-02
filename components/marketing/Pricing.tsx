@@ -1,19 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Check, Zap, Crown, Building2 } from "lucide-react";
+import { Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const plans = [
   {
     id: "free",
     name: "Free",
-    icon: Zap,
     price: { monthly: 0, annual: 0 },
-    description: "Perfect for students getting started",
-    color: "border-border",
+    description: "For students getting started with self-evaluation.",
     buttonVariant: "outline" as const,
     popular: false,
     features: [
@@ -24,72 +22,58 @@ const plans = [
       "7-day report history",
       "Email support",
     ],
-    limitations: ["No AI detailed feedback", "No custom answer keys"],
   },
   {
     id: "pro",
     name: "Pro",
-    icon: Crown,
     price: { monthly: 299, annual: 199 },
-    description: "For serious students and teachers",
-    color: "border-primary",
-    buttonVariant: "gradient" as const,
+    description: "For serious learners and individual teachers.",
+    buttonVariant: "default" as const,
     popular: true,
     features: [
       "100 evaluations per month",
-      "PDF & image upload",
-      "Advanced marks breakdown",
+      "PDF, image & DOCX upload",
+      "Step-by-step rubric feedback",
       "Full analytics dashboard",
-      "AI detailed feedback",
-      "Custom answer keys",
-      "PDF report download",
+      "Custom question paper studio",
+      "Downloadable answer keys",
       "30-day report history",
       "Priority email support",
     ],
-    limitations: [],
   },
   {
     id: "premium",
     name: "Premium",
-    icon: Crown,
     price: { monthly: 799, annual: 599 },
-    description: "Unlimited for power users",
-    color: "border-brand-teal",
-    buttonVariant: "teal" as const,
-    popular: false,
-    features: [
-      "Unlimited evaluations",
-      "All Pro features",
-      "AI performance predictions",
-      "Study plan generation",
-      "Batch upload (50 sheets)",
-      "API access",
-      "Unlimited history",
-      "24/7 priority support",
-    ],
-    limitations: [],
-  },
-  {
-    id: "institution",
-    name: "Institution",
-    icon: Building2,
-    price: { monthly: -1, annual: -1 },
-    description: "Custom pricing for schools & institutes",
-    color: "border-purple-500",
+    description: "Unlimited evaluation and batch tools for power users.",
     buttonVariant: "outline" as const,
     popular: false,
     features: [
       "Unlimited evaluations",
+      "All Pro features included",
+      "Study plan & topic predictions",
+      "Batch upload (up to 50 sheets)",
+      "API access",
+      "Unlimited report history",
+      "24/7 priority support",
+    ],
+  },
+  {
+    id: "institution",
+    name: "Institution",
+    price: { monthly: -1, annual: -1 },
+    description: "Tailored deployment for schools and coaching centers.",
+    buttonVariant: "outline" as const,
+    popular: false,
+    features: [
+      "Unlimited institutional volume",
       "Multi-teacher accounts",
-      "Student management",
+      "Student & batch management",
       "Class-level analytics",
-      "Bulk student reports",
-      "Custom branding",
-      "LMS integration",
+      "Custom branding & LMS hooks",
       "Dedicated account manager",
       "SLA guarantee",
     ],
-    limitations: [],
   },
 ];
 
@@ -97,121 +81,114 @@ export function Pricing() {
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
 
   return (
-    <section className="py-24 bg-background text-foreground" id="pricing">
+    <section className="py-24 text-foreground" id="pricing">
       <div className="container mx-auto px-4">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <motion.h2
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="section-title"
-          >
-            Simple, Transparent <span className="gradient-text">Pricing</span>
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="section-subtitle mx-auto text-center"
-          >
-            Start free, upgrade when you need more. No hidden fees.
-          </motion.p>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="max-w-xl">
+            <p className="text-xs font-mono uppercase tracking-widest text-primary font-semibold mb-3">
+              Pricing
+            </p>
+            <h2 className="section-title">Transparent plans for every scale.</h2>
+            <p className="section-subtitle">
+              Start free with 10 evaluations per month and upgrade when your workload grows.
+            </p>
+          </div>
 
-          {/* Billing toggle */}
-          <div className="flex items-center justify-center gap-4 mt-8">
+          <div className="inline-flex items-center rounded-lg border border-border bg-card p-1 self-start md:self-auto">
             <button
+              type="button"
               onClick={() => setBilling("monthly")}
-              className={`text-sm font-medium transition-colors ${billing === "monthly" ? "text-foreground" : "text-muted-foreground"}`}
+              className={cn(
+                "px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors",
+                billing === "monthly"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
             >
               Monthly
             </button>
             <button
-              onClick={() =>
-                setBilling(billing === "monthly" ? "annual" : "monthly")
-              }
-              className={`relative w-12 h-6 rounded-full transition-colors ${billing === "annual" ? "bg-primary" : "bg-muted"}`}
-              aria-label="Toggle billing"
-            >
-              <span
-                className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform ${billing === "annual" ? "left-7" : "left-1"}`}
-              />
-            </button>
-            <button
+              type="button"
               onClick={() => setBilling("annual")}
-              className={`text-sm font-medium transition-colors ${billing === "annual" ? "text-foreground" : "text-muted-foreground"}`}
+              className={cn(
+                "px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-2",
+                billing === "annual"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
             >
-              Annual
-              <span className="ml-1.5 text-xs font-semibold text-green-600 bg-green-100 px-1.5 py-0.5 rounded-full">
+              <span>Annual</span>
+              <span
+                className={cn(
+                  "font-mono text-[10px] px-1.5 py-0.5 rounded",
+                  billing === "annual"
+                    ? "bg-primary-foreground/20 text-primary-foreground"
+                    : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                )}
+              >
                 Save 33%
               </span>
             </button>
           </div>
         </div>
 
-        {/* Plans grid */}
-        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-6">
-          {plans.map((plan, i) => (
-            <motion.div
+        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-5">
+          {plans.map((plan) => (
+            <div
               key={plan.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              className={`relative rounded-2xl border-2 ${plan.color} p-6 ${plan.popular ? "shadow-xl scale-105" : "shadow-sm"} bg-card text-card-foreground hover:shadow-lg transition-all`}
-            >
-              {plan.popular && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-brand-blue to-brand-teal text-white text-xs font-bold px-4 py-1 rounded-full">
-                  Most Popular
-                </div>
+              className={cn(
+                "relative rounded-xl border bg-card text-card-foreground p-6 flex flex-col",
+                plan.popular ? "border-primary ring-1 ring-primary/20 shadow-card" : "border-border"
               )}
-
-              {/* Plan header */}
-              <div className="mb-6">
-                <div className="flex items-center gap-2 mb-2">
-                  <plan.icon className="h-5 w-5 text-primary" />
-                  <h3 className="text-lg font-bold font-heading">{plan.name}</h3>
-                </div>
-                <p className="text-sm text-muted-foreground mb-4">{plan.description}</p>
-                <div className="flex items-baseline gap-1">
-                  {plan.price.monthly === -1 ? (
-                    <span className="text-2xl font-bold gradient-text">Custom</span>
-                  ) : (
-                    <>
-                      <span className="text-sm text-muted-foreground">₹</span>
-                      <span className="text-3xl font-bold font-heading">
-                        {billing === "monthly" ? plan.price.monthly : plan.price.annual}
-                      </span>
-                      {plan.price.monthly > 0 && (
-                        <span className="text-sm text-muted-foreground">/mo</span>
-                      )}
-                    </>
-                  )}
-                </div>
+            >
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <h3 className="text-base font-bold font-heading">{plan.name}</h3>
+                {plan.popular && (
+                  <span className="font-mono text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
+                    Recommended
+                  </span>
+                )}
               </div>
 
-              {/* CTA */}
-              <Link href="/signup">
-                <Button
-                  variant={plan.buttonVariant}
-                  className="w-full mb-6"
-                  size="sm"
-                >
-                  {plan.id === "institution" ? "Contact Sales" : plan.price.monthly === 0 ? "Start Free" : "Get Started"}
+              <p className="text-xs text-muted-foreground mb-5 min-h-[32px] leading-relaxed">
+                {plan.description}
+              </p>
+
+              <div className="flex items-baseline gap-1 mb-6 pb-5 border-b border-border">
+                {plan.price.monthly === -1 ? (
+                  <span className="text-2xl font-bold font-heading text-foreground">Custom</span>
+                ) : (
+                  <>
+                    <span className="text-sm text-muted-foreground font-mono">₹</span>
+                    <span className="text-3xl font-bold font-heading tabular-nums">
+                      {billing === "monthly" ? plan.price.monthly : plan.price.annual}
+                    </span>
+                    {plan.price.monthly > 0 && (
+                      <span className="text-xs text-muted-foreground">/mo</span>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <Link href={plan.id === "institution" ? "/contact" : "/signup"} className="mb-6">
+                <Button variant={plan.buttonVariant} className="w-full" size="sm">
+                  {plan.id === "institution"
+                    ? "Contact Sales"
+                    : plan.price.monthly === 0
+                    ? "Start Free"
+                    : "Choose " + plan.name}
                 </Button>
               </Link>
 
-              {/* Features */}
-              <ul className="space-y-2.5">
+              <ul className="space-y-2.5 flex-1">
                 {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-2 text-sm">
-                    <Check className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
-                    <span>{feature}</span>
+                  <li key={feature} className="flex items-start gap-2.5 text-xs text-muted-foreground">
+                    <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <span className="text-foreground/90">{feature}</span>
                   </li>
                 ))}
               </ul>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

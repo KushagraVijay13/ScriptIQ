@@ -25,7 +25,7 @@ const values = [
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen text-foreground">
       <Navbar />
       <main>
         {/* Hero */}

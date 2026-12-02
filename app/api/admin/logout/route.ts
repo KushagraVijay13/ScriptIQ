@@ -20,11 +20,15 @@ export async function POST(req: NextRequest) {
       ["ADMIN_LOGOUT", "Admin logged out", ip]
     );
 
+    const isHttps =
+      req.headers.get("x-forwarded-proto") === "https" ||
+      req.nextUrl.protocol === "https:";
+
     const response = NextResponse.json({ success: true });
     // Delete the session cookie by setting its maxAge to 0
     response.cookies.set("admin_session", "", {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       sameSite: "lax",
       path: "/",
       maxAge: 0,

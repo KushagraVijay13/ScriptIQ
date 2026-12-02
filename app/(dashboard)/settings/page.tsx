@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,51 +12,55 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  User, Bell, CreditCard, Shield, Camera, Crown,
-  CheckCircle2, Loader2, Sun, Moon, Laptop,
-  AlertCircle, Eye, EyeOff, ExternalLink, Trash2, KeyRound,
+  User,
+  Bell,
+  CreditCard,
+  Shield,
+  Crown,
+  CheckCircle2,
+  Loader2,
+  Sun,
+  Moon,
+  Laptop,
+  AlertCircle,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  Trash2,
+  KeyRound,
 } from "lucide-react";
 import { useUserStore } from "@/lib/user-store";
 import { validateEmail } from "@/lib/email-validator";
 import { useTheme } from "@/components/theme-provider";
 
-// ── Small toast-style banner ──────────────────────────────────────────────────
 function Toast({ message, type }: { message: string; type: "success" | "error" }) {
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -8 }}
-        className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium mb-4 ${
-          type === "success"
-            ? "bg-green-500/10 text-green-700 dark:text-green-400 border border-green-500/20"
-            : "bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/20"
+    <div
+      className={`flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-medium mb-4 border ${type === "success"
+          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20"
+          : "bg-destructive/10 text-destructive border-destructive/20"
         }`}
-      >
-        {type === "success" ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-        {message}
-      </motion.div>
-    </AnimatePresence>
+    >
+      {type === "success" ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+      <span>{message}</span>
+    </div>
   );
 }
 
-// ── Toggle switch component ───────────────────────────────────────────────────
 function Toggle({ id, checked, onChange }: { id: string; checked: boolean; onChange: () => void }) {
   return (
     <button
       id={id}
+      type="button"
       onClick={onChange}
       role="switch"
       aria-checked={checked}
-      className={`relative w-11 h-6 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-        checked ? "bg-primary" : "bg-muted"
-      }`}
+      className={`relative w-10 h-5.5 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${checked ? "bg-primary" : "bg-muted border border-border"
+        }`}
     >
       <span
-        className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 ${
-          checked ? "translate-x-6" : "translate-x-1"
-        }`}
+        className={`block w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 my-0.5 ${checked ? "translate-x-5" : "translate-x-0.5"
+          }`}
       />
     </button>
   );
@@ -70,7 +73,9 @@ function getStoredNotifs() {
   try {
     const stored = localStorage.getItem(NOTIF_KEY);
     return stored ? JSON.parse(stored) : { eval: true, report: true, tips: true, promo: false };
-  } catch { return { eval: true, report: true, tips: true, promo: false }; }
+  } catch {
+    return { eval: true, report: true, tips: true, promo: false };
+  }
 }
 
 export default function SettingsPage() {
@@ -86,7 +91,14 @@ export default function SettingsPage() {
   const [role, setRole] = useState(user.role || "STUDENT");
   const [school, setSchool] = useState(user.school || "");
 
-  // Notification state
+  useEffect(() => {
+    setName(user.name);
+    setEmail(user.email);
+    if (user.grade) setGrade(user.grade);
+    if (user.role) setRole(user.role);
+    if (user.school !== undefined) setSchool(user.school);
+  }, [user.name, user.email, user.grade, user.role, user.school]);
+
   const [notifs, setNotifs] = useState(getStoredNotifs);
   const toggleNotif = (key: keyof typeof notifs) => {
     setNotifs((prev: typeof notifs) => {
@@ -96,7 +108,6 @@ export default function SettingsPage() {
     });
   };
 
-  // Password change state
   const [currentPwd, setCurrentPwd] = useState("");
   const [newPwd, setNewPwd] = useState("");
   const [confirmPwd, setConfirmPwd] = useState("");
@@ -108,37 +119,60 @@ export default function SettingsPage() {
     setEmail(val);
     if (val.trim()) {
       const res = validateEmail(val);
-      if (!res.isValid) { setEmailError(res.error ?? null); setEmailSuggestion(res.suggestion); }
-      else { setEmailError(null); setEmailSuggestion(undefined); }
-    } else { setEmailError(null); setEmailSuggestion(undefined); }
+      if (!res.isValid) {
+        setEmailError(res.error ?? null);
+        setEmailSuggestion(res.suggestion);
+      } else {
+        setEmailError(null);
+        setEmailSuggestion(undefined);
+      }
+    } else {
+      setEmailError(null);
+      setEmailSuggestion(undefined);
+    }
   };
 
   const handleSave = async () => {
     const valRes = validateEmail(email);
-    if (!valRes.isValid) { setEmailError(valRes.error ?? null); setEmailSuggestion(valRes.suggestion); return; }
+    if (!valRes.isValid) {
+      setEmailError(valRes.error ?? null);
+      setEmailSuggestion(valRes.suggestion);
+      return;
+    }
     setSaving(true);
-    await new Promise((r) => setTimeout(r, 800));
+    await new Promise((r) => setTimeout(r, 600));
     updateUser({ name, email, grade, role: role as any, school });
     setSaving(false);
-    setProfileMsg({ text: "Profile saved successfully!", type: "success" });
+    setProfileMsg({ text: "Profile preferences saved.", type: "success" });
     setTimeout(() => setProfileMsg(null), 3000);
   };
 
   const handlePasswordChange = async () => {
-    if (!currentPwd) { setPwdMsg({ text: "Please enter your current password.", type: "error" }); return; }
-    if (newPwd.length < 8) { setPwdMsg({ text: "New password must be at least 8 characters.", type: "error" }); return; }
-    if (newPwd !== confirmPwd) { setPwdMsg({ text: "New passwords do not match.", type: "error" }); return; }
+    if (!currentPwd) {
+      setPwdMsg({ text: "Enter your current password.", type: "error" });
+      return;
+    }
+    if (newPwd.length < 8) {
+      setPwdMsg({ text: "New password must be at least 8 characters.", type: "error" });
+      return;
+    }
+    if (newPwd !== confirmPwd) {
+      setPwdMsg({ text: "New passwords do not match.", type: "error" });
+      return;
+    }
     setPwdSaving(true);
-    await new Promise((r) => setTimeout(r, 900));
+    await new Promise((r) => setTimeout(r, 700));
     setPwdSaving(false);
-    setCurrentPwd(""); setNewPwd(""); setConfirmPwd("");
-    setPwdMsg({ text: "Password updated successfully!", type: "success" });
+    setCurrentPwd("");
+    setNewPwd("");
+    setConfirmPwd("");
+    setPwdMsg({ text: "Password updated.", type: "success" });
     setTimeout(() => setPwdMsg(null), 3000);
   };
 
   const handleDeleteAccount = () => {
     const confirmed = window.confirm(
-      "⚠️ Are you sure you want to delete your account?\n\nThis will permanently delete all your evaluations, reports, and data. This CANNOT be undone."
+      "Are you sure you want to clear your local account session?\n\nThis removes local cached reports and signs you out."
     );
     if (confirmed) {
       logout();
@@ -147,132 +181,137 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-3xl font-bold font-heading">Settings</h1>
-        <p className="text-muted-foreground mt-1">Manage your account and preferences</p>
-      </motion.div>
+    <div className="w-full max-w-5xl mx-auto space-y-6 animate-fade-in">
+      <div>
+        <h1 className="text-3xl font-bold font-heading tracking-tight">Settings</h1>
+        <p className="text-muted-foreground mt-1 text-base">
+          Manage profile details, appearance, notifications, and security
+        </p>
+      </div>
 
       <Tabs defaultValue="profile">
-        <TabsList className="mb-6">
-          <TabsTrigger value="profile" id="tab-profile"><User className="h-4 w-4 mr-2" />Profile</TabsTrigger>
-          <TabsTrigger value="notifications" id="tab-notifications"><Bell className="h-4 w-4 mr-2" />Notifications</TabsTrigger>
-          <TabsTrigger value="appearance" id="tab-appearance"><Sun className="h-4 w-4 mr-2" />Appearance</TabsTrigger>
-          <TabsTrigger value="subscriptiqn" id="tab-subscriptiqn"><CreditCard className="h-4 w-4 mr-2" />Subscriptiqn</TabsTrigger>
-          <TabsTrigger value="security" id="tab-security"><Shield className="h-4 w-4 mr-2" />Security</TabsTrigger>
+        <TabsList className="mb-5 flex-wrap h-auto">
+          <TabsTrigger value="profile" id="tab-profile"><User className="h-3.5 w-3.5 mr-1.5" />Profile</TabsTrigger>
+          <TabsTrigger value="notifications" id="tab-notifications"><Bell className="h-3.5 w-3.5 mr-1.5" />Notifications</TabsTrigger>
+          <TabsTrigger value="appearance" id="tab-appearance"><Sun className="h-3.5 w-3.5 mr-1.5" />Appearance</TabsTrigger>
+          <TabsTrigger value="subscription" id="tab-subscription"><CreditCard className="h-3.5 w-3.5 mr-1.5" />Plan</TabsTrigger>
+          <TabsTrigger value="security" id="tab-security"><Shield className="h-3.5 w-3.5 mr-1.5" />Security</TabsTrigger>
         </TabsList>
 
-        {/* ── Profile ── */}
-        <TabsContent value="profile" className="space-y-6">
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <Card>
-              <CardHeader>
-                <CardTitle>Profile Information</CardTitle>
-                <CardDescription>Update your personal information</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {profileMsg && <Toast message={profileMsg.text} type={profileMsg.type} />}
+        <TabsContent value="profile">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Profile Information</CardTitle>
+              <CardDescription>Update your display details and academic tier.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {profileMsg && <Toast message={profileMsg.text} type={profileMsg.type} />}
 
-                <div className="flex items-center gap-6">
-                  <div className="relative">
-                    <Avatar className="h-20 w-20">
-                      <AvatarFallback className="bg-gradient-to-br from-brand-blue to-brand-teal text-white text-2xl font-bold">
-                        {user.initials || "US"}
-                      </AvatarFallback>
-                    </Avatar>
-                    <button className="absolute -bottom-1 -right-1 w-7 h-7 bg-primary rounded-full flex items-center justify-center hover:bg-primary/90 transition-colors">
-                      <Camera className="h-3.5 w-3.5 text-white" />
-                    </button>
-                  </div>
-                  <div>
-                    <p className="font-semibold">{user.name}</p>
-                    <p className="text-sm text-muted-foreground">{user.email}</p>
-                    <Badge variant="info" className="mt-1 text-xs">{user.plan || "Free Plan"}</Badge>
-                  </div>
+              <div className="flex items-center gap-4">
+                <Avatar className="h-14 w-14">
+                  <AvatarFallback className="bg-primary text-primary-foreground text-base font-mono font-semibold">
+                    {user.initials || "US"}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <p className="font-semibold text-sm">{user.name}</p>
+                  <p className="text-xs text-muted-foreground">{user.email}</p>
+                  <Badge variant="info" className="mt-1.5 text-[11px] font-mono">
+                    {user.plan || "Free Plan"}
+                  </Badge>
                 </div>
+              </div>
 
-                <Separator />
+              <Separator />
 
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="settings-name">Full Name</Label>
-                    <Input id="settings-name" value={name} onChange={(e) => setName(e.target.value)} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="settings-email">Email Address</Label>
-                    <Input
-                      id="settings-email"
-                      type="email"
-                      className={emailError ? "border-red-500" : ""}
-                      value={email}
-                      onChange={(e) => handleEmailChange(e.target.value)}
-                    />
-                    {emailError && (
-                      <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
-                        <AlertCircle className="h-3 w-3" />
-                        {emailError}
-                        {emailSuggestion && (
-                          <button type="button" onClick={() => handleEmailChange(emailSuggestion)} className="font-bold underline ml-1">
-                            Fix: {emailSuggestion}
-                          </button>
-                        )}
-                      </p>
-                    )}
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="settings-grade">Grade / Level</Label>
-                    <Select value={grade} onValueChange={setGrade}>
-                      <SelectTrigger id="settings-grade"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {["Grade 10","Grade 11","Grade 12","Undergraduate","Postgraduate"].map((g) => (
-                          <SelectItem key={g} value={g}>{g}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="settings-role">Role</Label>
-                    <Select value={role} onValueChange={(v) => setRole(v as any)}>
-                      <SelectTrigger id="settings-role"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="STUDENT">Student</SelectItem>
-                        <SelectItem value="TEACHER">Teacher</SelectItem>
-                        <SelectItem value="INSTITUTION">Institution</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5 md:col-span-2">
-                    <Label htmlFor="settings-school">School / Institution (optional)</Label>
-                    <Input id="settings-school" placeholder="e.g., Delhi Public School" value={school} onChange={(e) => setSchool(e.target.value)} />
-                  </div>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="settings-name" className="text-xs">Full Name</Label>
+                  <Input id="settings-name" value={name} onChange={(e) => setName(e.target.value)} />
                 </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="settings-email" className="text-xs">Email Address</Label>
+                  <Input
+                    id="settings-email"
+                    type="email"
+                    className={emailError ? "border-destructive" : ""}
+                    value={email}
+                    onChange={(e) => handleEmailChange(e.target.value)}
+                  />
+                  {emailError && (
+                    <p className="text-xs text-destructive flex items-center gap-1 mt-1">
+                      <AlertCircle className="h-3 w-3" />
+                      {emailError}
+                      {emailSuggestion && (
+                        <button type="button" onClick={() => handleEmailChange(emailSuggestion)} className="font-semibold underline ml-1">
+                          Use {emailSuggestion}
+                        </button>
+                      )}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="settings-grade" className="text-xs">Grade / Level</Label>
+                  <Select value={grade} onValueChange={setGrade}>
+                    <SelectTrigger id="settings-grade"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {["Grade 10", "Grade 11", "Grade 12", "Undergraduate", "Postgraduate"].map((g) => (
+                        <SelectItem key={g} value={g}>{g}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="settings-role" className="text-xs">Role</Label>
+                  <Select value={role} onValueChange={(v) => setRole(v as any)}>
+                    <SelectTrigger id="settings-role"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="STUDENT">Student</SelectItem>
+                      <SelectItem value="TEACHER">Teacher</SelectItem>
+                      <SelectItem value="INSTITUTION">Institution</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5 md:col-span-2">
+                  <Label htmlFor="settings-school" className="text-xs">School / Institution</Label>
+                  <Input id="settings-school" placeholder="e.g. Delhi Public School" value={school} onChange={(e) => setSchool(e.target.value)} />
+                </div>
+              </div>
 
-                <Button id="save-profile-btn" variant="gradient" className="btn-glow gap-2" onClick={handleSave} disabled={saving}>
-                  {saving ? <><Loader2 className="h-4 w-4 animate-spin" />Saving...</> : <><CheckCircle2 className="h-4 w-4" />Save Changes</>}
-                </Button>
-              </CardContent>
-            </Card>
-          </motion.div>
+              <Button id="save-profile-btn" className="gap-2" onClick={handleSave} disabled={saving}>
+                {saving ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" />
+                    Save Changes
+                  </>
+                )}
+              </Button>
+            </CardContent>
+          </Card>
         </TabsContent>
 
-        {/* ── Notifications ── */}
         <TabsContent value="notifications">
           <Card>
             <CardHeader>
-              <CardTitle>Notification Preferences</CardTitle>
-              <CardDescription>Control how and when you receive notifications. Changes are saved automatically.</CardDescription>
+              <CardTitle className="text-base">Notification Preferences</CardTitle>
+              <CardDescription>Preferences are saved automatically in your browser.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="divide-y divide-border">
               {[
-                { key: "eval" as const, id: "notif-eval", title: "Evaluation Complete", desc: "Get notified when your AI evaluation is ready" },
-                { key: "report" as const, id: "notif-report", title: "Weekly Report", desc: "Receive a weekly performance summary every Monday" },
-                { key: "tips" as const, id: "notif-tips", title: "Study Tips", desc: "Personalized AI study tips based on your performance" },
-                { key: "promo" as const, id: "notif-promo", title: "Product Updates", desc: "New features and platform announcements" },
+                { key: "eval" as const, id: "notif-eval", title: "Evaluation Complete", desc: "Notify when answer script grading finishes" },
+                { key: "report" as const, id: "notif-report", title: "Weekly Summary", desc: "Weekly performance digest every Monday" },
+                { key: "tips" as const, id: "notif-tips", title: "Revision Suggestions", desc: "Topic focus notes based on recent scores" },
+                { key: "promo" as const, id: "notif-promo", title: "Release Notes", desc: "New assessment tools and feature announcements" },
               ].map((n) => (
-                <div key={n.id} className="flex items-center justify-between">
+                <div key={n.id} className="flex items-center justify-between py-4 first:pt-0 last:pb-0">
                   <div>
-                    <p className="font-medium">{n.title}</p>
-                    <p className="text-sm text-muted-foreground">{n.desc}</p>
+                    <p className="text-sm font-medium">{n.title}</p>
+                    <p className="text-xs text-muted-foreground">{n.desc}</p>
                   </div>
                   <Toggle id={n.id} checked={notifs[n.key]} onChange={() => toggleNotif(n.key)} />
                 </div>
@@ -281,40 +320,33 @@ export default function SettingsPage() {
           </Card>
         </TabsContent>
 
-        {/* ── Appearance ── */}
         <TabsContent value="appearance">
           <AppearanceSection />
         </TabsContent>
 
-        {/* ── Subscriptiqn ── */}
-        <TabsContent value="subscriptiqn">
+        <TabsContent value="subscription">
           <div className="space-y-4">
             <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-4">
+              <CardContent className="p-6 space-y-5">
+                <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-xl font-bold font-heading">{user.plan || "Free Plan"}</h3>
-                    <p className="text-muted-foreground text-sm">
-                      {user.evaluationsUsed} of {user.totalEvaluations || 10} evaluations used this month
+                    <h3 className="text-lg font-bold font-heading">{user.plan || "Free Plan"}</h3>
+                    <p className="text-muted-foreground text-xs mt-0.5 font-mono tabular-nums">
+                      {user.evaluationsUsed} of {user.totalEvaluations || 10} monthly evaluations used
                     </p>
                   </div>
-                  <Crown className="h-8 w-8 text-amber-500" />
+                  <Crown className="h-6 w-6 text-amber-500" />
                 </div>
-                <div className="space-y-2 mb-6">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Usage</span>
-                    <span className="font-semibold">{user.evaluationsUsed} / {user.totalEvaluations || 10}</span>
-                  </div>
-                  <div className="h-2 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-blue-500 to-teal-400 rounded-full transition-all duration-700"
-                      style={{ width: `${Math.min((user.evaluationsUsed / (user.totalEvaluations || 10)) * 100, 100)}%` }}
-                    />
-                  </div>
+                <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-primary rounded-full transition-all duration-500"
+                    style={{ width: `${Math.min((user.evaluationsUsed / (user.totalEvaluations || 10)) * 100, 100)}%` }}
+                  />
                 </div>
-                <Link href="/pricing">
-                  <Button variant="gradient" className="w-full btn-glow gap-2" id="upgrade-btn">
-                    <Crown className="h-4 w-4" /> Upgrade to Pro — ₹299/month
+                <Link href="/pricing" className="block">
+                  <Button className="w-full gap-2" id="upgrade-btn">
+                    <Crown className="h-4 w-4" />
+                    Upgrade to Pro — ₹299/month
                     <ExternalLink className="h-3.5 w-3.5 ml-1" />
                   </Button>
                 </Link>
@@ -323,13 +355,19 @@ export default function SettingsPage() {
 
             <Card>
               <CardContent className="p-6">
-                <h3 className="font-bold mb-3 flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-green-500" /> Pro Plan includes:
-                </h3>
-                <ul className="space-y-2 text-sm text-muted-foreground">
-                  {["100 evaluations per month","Full analytics dashboard","AI detailed feedback","Custom answer keys","PDF report download","Priority email support"].map((f) => (
+                <h3 className="text-sm font-semibold mb-3">Pro Plan Includes</h3>
+                <ul className="grid sm:grid-cols-2 gap-2 text-xs text-muted-foreground">
+                  {[
+                    "100 evaluations per month",
+                    "Full analytics dashboard",
+                    "Detailed rubric feedback",
+                    "Custom answer keys",
+                    "Printable PDF exports",
+                    "Priority support",
+                  ].map((f) => (
                     <li key={f} className="flex items-center gap-2">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-green-500 flex-shrink-0" /> {f}
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <span>{f}</span>
                     </li>
                   ))}
                 </ul>
@@ -338,19 +376,20 @@ export default function SettingsPage() {
           </div>
         </TabsContent>
 
-        {/* ── Security ── */}
         <TabsContent value="security">
           <div className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><KeyRound className="h-4 w-4" /> Change Password</CardTitle>
-                <CardDescription>Update your account password</CardDescription>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <KeyRound className="h-4 w-4" /> Change Password
+                </CardTitle>
+                <CardDescription>Update your account password.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 {pwdMsg && <Toast message={pwdMsg.text} type={pwdMsg.type} />}
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="current-password">Current Password</Label>
+                  <Label htmlFor="current-password" className="text-xs">Current Password</Label>
                   <div className="relative">
                     <Input id="current-password" type={showPwd ? "text" : "password"} placeholder="••••••••" value={currentPwd} onChange={(e) => setCurrentPwd(e.target.value)} className="pr-10" />
                     <button type="button" onClick={() => setShowPwd(!showPwd)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
@@ -359,40 +398,46 @@ export default function SettingsPage() {
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="new-password">New Password</Label>
-                  <Input id="new-password" type={showPwd ? "text" : "password"} placeholder="Min. 8 characters" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} className={newPwd && newPwd.length < 8 ? "border-red-500" : ""} />
-                  {newPwd && newPwd.length < 8 && <p className="text-xs text-red-500">Password must be at least 8 characters</p>}
+                  <Label htmlFor="new-password" className="text-xs">New Password</Label>
+                  <Input id="new-password" type={showPwd ? "text" : "password"} placeholder="Min. 8 characters" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} className={newPwd && newPwd.length < 8 ? "border-destructive" : ""} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="confirm-password">Confirm New Password</Label>
-                  <Input id="confirm-password" type={showPwd ? "text" : "password"} placeholder="••••••••" value={confirmPwd} onChange={(e) => setConfirmPwd(e.target.value)} className={confirmPwd && confirmPwd !== newPwd ? "border-red-500" : ""} />
-                  {confirmPwd && confirmPwd !== newPwd && <p className="text-xs text-red-500">Passwords do not match</p>}
+                  <Label htmlFor="confirm-password" className="text-xs">Confirm Password</Label>
+                  <Input id="confirm-password" type={showPwd ? "text" : "password"} placeholder="••••••••" value={confirmPwd} onChange={(e) => setConfirmPwd(e.target.value)} className={confirmPwd && confirmPwd !== newPwd ? "border-destructive" : ""} />
                 </div>
-                <Button
-                  variant="gradient"
-                  className="btn-glow gap-2"
-                  id="change-password-btn"
-                  onClick={handlePasswordChange}
-                  disabled={pwdSaving}
-                >
-                  {pwdSaving ? <><Loader2 className="h-4 w-4 animate-spin" />Updating...</> : <><KeyRound className="h-4 w-4" />Change Password</>}
+                <Button className="gap-2" id="change-password-btn" onClick={handlePasswordChange} disabled={pwdSaving}>
+                  {pwdSaving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Updating...
+                    </>
+                  ) : (
+                    <>
+                      <KeyRound className="h-4 w-4" />
+                      Update Password
+                    </>
+                  )}
                 </Button>
               </CardContent>
             </Card>
 
-            <Card className="border-destructive/20">
+            <Card className="border-destructive/30">
               <CardHeader>
-                <CardTitle className="text-destructive flex items-center gap-2"><Trash2 className="h-4 w-4" /> Danger Zone</CardTitle>
-                <CardDescription>Irreversible actions for your account</CardDescription>
+                <CardTitle className="text-base text-destructive flex items-center gap-2">
+                  <Trash2 className="h-4 w-4" /> Danger Zone
+                </CardTitle>
+                <CardDescription>Irreversible session and data reset actions.</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="p-4 rounded-xl border border-destructive/20 bg-destructive/5">
-                  <p className="font-semibold text-destructive mb-1">Delete Account</p>
-                  <p className="text-sm text-muted-foreground mb-3">
-                    Permanently delete your account and all associated evaluations, reports, and data. This cannot be undone.
-                  </p>
+                <div className="p-4 rounded-lg border border-destructive/20 bg-destructive/5 flex flex-wrap items-center justify-between gap-4">
+                  <div className="max-w-md">
+                    <p className="text-sm font-semibold text-destructive">Delete Account</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Permanently clear your session and associated workspace history.
+                    </p>
+                  </div>
                   <Button variant="destructive" size="sm" id="delete-account-btn" onClick={handleDeleteAccount} className="gap-2">
-                    <Trash2 className="h-4 w-4" /> Delete My Account
+                    <Trash2 className="h-3.5 w-3.5" /> Delete Account
                   </Button>
                 </div>
               </CardContent>
@@ -408,43 +453,47 @@ function AppearanceSection() {
   const { theme, setTheme, resolvedTheme } = useTheme();
 
   const themeOptions = [
-    { id: "light", title: "Light Mode", desc: "Clean, crisp high-contrast design", icon: Sun, color: "text-amber-500 bg-amber-100 dark:bg-amber-950/40" },
-    { id: "dark", title: "Dark Mode", desc: "Sleek dark design easy on eyes", icon: Moon, color: "text-blue-400 bg-blue-950/60" },
-    { id: "system", title: "System Preference", desc: "Match your operating system settings", icon: Laptop, color: "text-purple-500 bg-purple-100 dark:bg-purple-950/40" },
+    { id: "light", title: "Light", desc: "Archival paper off-white with cobalt ink", icon: Sun },
+    { id: "dark", title: "Dark", desc: "Low-glare studio slate palette", icon: Moon },
+    { id: "system", title: "System", desc: "Follow your OS display preference", icon: Laptop },
   ];
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Appearance &amp; Theme</CardTitle>
+        <CardTitle className="text-base">Appearance</CardTitle>
         <CardDescription>
-          Customize the look and feel of ScriptIQ. Currently using:{" "}
-          <strong className="text-primary capitalize">{resolvedTheme} theme</strong>
+          Active mode: <strong className="text-foreground capitalize">{resolvedTheme}</strong>
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent>
         <div className="grid sm:grid-cols-3 gap-4">
           {themeOptions.map((opt) => {
             const isSelected = theme === opt.id;
             return (
-              <div
+              <button
                 key={opt.id}
+                type="button"
                 onClick={() => setTheme(opt.id as any)}
-                className={`group cursor-pointer rounded-2xl border-2 p-5 transition-all duration-200 ${
-                  isSelected ? "border-primary bg-primary/5 shadow-md shadow-primary/10" : "border-border hover:border-primary/50 hover:bg-accent/40"
-                }`}
+                className={`text-left rounded-xl border p-4 transition-colors ${isSelected
+                    ? "border-primary bg-primary/5 ring-1 ring-primary/20"
+                    : "border-border hover:border-primary/40 hover:bg-secondary/40"
+                  }`}
               >
-                <div className="flex items-center justify-between mb-4">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${opt.color}`}>
-                    <opt.icon className="h-5 w-5" />
+                <div className="flex items-center justify-between mb-3">
+                  <div className="w-9 h-9 rounded-lg border border-border bg-card flex items-center justify-center text-primary">
+                    <opt.icon className="h-4 w-4" />
                   </div>
-                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${isSelected ? "border-primary bg-primary" : "border-muted-foreground/30"}`}>
-                    {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
-                  </div>
+                  <span
+                    className={`w-4 h-4 rounded-full border flex items-center justify-center ${isSelected ? "border-primary bg-primary" : "border-muted-foreground/40"
+                      }`}
+                  >
+                    {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                  </span>
                 </div>
-                <h4 className="font-semibold text-sm mb-1">{opt.title}</h4>
-                <p className="text-xs text-muted-foreground leading-relaxed">{opt.desc}</p>
-              </div>
+                <p className="font-semibold text-sm text-foreground">{opt.title}</p>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{opt.desc}</p>
+              </button>
             );
           })}
         </div>

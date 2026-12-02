@@ -1,11 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { getGeminiApiKey, getGeminiModel } from "@/lib/gemini";
 import os from "os";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
     // 1. User & Signup Metrics
     const usersResult = await query<any[]>("SELECT COUNT(*) as totalUsers FROM User");
@@ -43,9 +43,9 @@ export async function GET(req: NextRequest) {
     );
     const marksStats = marksStatsResult && marksStatsResult.length > 0 ? marksStatsResult[0] : null;
 
-    const avgMarks = marksStats && marksStats.avgMarks ? parseFloat(marksStats.avgMarks.toFixed(2)) : 0;
-    const maxMarks = marksStats && marksStats.maxMarks ? parseFloat(marksStats.maxMarks.toFixed(2)) : 0;
-    const minMarks = marksStats && marksStats.minMarks ? parseFloat(marksStats.minMarks.toFixed(2)) : 0;
+    const avgMarks = marksStats?.avgMarks != null ? parseFloat(Number(marksStats.avgMarks).toFixed(2)) : 0;
+    const maxMarks = marksStats?.maxMarks != null ? parseFloat(Number(marksStats.maxMarks).toFixed(2)) : 0;
+    const minMarks = marksStats?.minMarks != null ? parseFloat(Number(marksStats.minMarks).toFixed(2)) : 0;
 
     // 3. Saved Reports
     const totalReportsResult = await query<any[]>("SELECT COUNT(*) as totalReports FROM SavedReport");
@@ -72,17 +72,12 @@ export async function GET(req: NextRequest) {
     // 6. Gemini API Status
     let geminiStatus = "UNKNOWN";
     try {
-      let key = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-      const dbKey = await query<any[]>("SELECT value FROM SystemSetting WHERE `key` = 'gemini_api_key'");
-      if (dbKey && dbKey.length > 0 && dbKey[0].value) {
-        key = dbKey[0].value;
-      }
-      
+      const key = await getGeminiApiKey();
+
       if (!key) {
         geminiStatus = "MISSING_KEY";
       } else {
-        const genAI = new GoogleGenerativeAI(key);
-        const testModel = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+        const testModel = await getGeminiModel();
         const test = await testModel.countTokens("ping");
         if (test) {
           geminiStatus = "ACTIVE";
